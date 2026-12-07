@@ -1,4 +1,4 @@
-import { computeNaturalRectSize } from "./display-width.js";
+import { measureTextBlock } from "./display-width.js";
 import { boxesOverlap, type BoxBounds, type PositionedRect } from "./layout.js";
 import type { BuiltLineEndpoint, BuiltLineInput, BuiltRectInput } from "./serializer.js";
 import type { EdgeEndpoint, EdgeSpec } from "../schema/spec.js";
@@ -142,6 +142,11 @@ function axisSegmentHitsBox(a: GridPoint, b: GridPoint, box: BoxBounds): boolean
   );
 }
 
+/**
+ * Build the side-normal-respecting direct orthogonal path(s) between start and end.
+ * Only emits paths whose first segment leaves along fromSide's normal and whose last segment
+ * enters along toSide's normal, preventing spurious detours caused by implausible bends.
+ */
 function candidateDirectPaths(
   start: GridPoint,
   end: GridPoint,
@@ -153,39 +158,61 @@ function candidateDirectPaths(
   }
   const midX = Math.round((start.x + end.x) / 2);
   const midY = Math.round((start.y + end.y) / 2);
-  const paths: GridPoint[][] = [];
-  if (fromSide === "top" || fromSide === "bottom" || toSide === "top" || toSide === "bottom") {
-    paths.push([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
-    paths.push([start, { x: start.x, y: end.y }, end]);
+  const startHoriz = fromSide === "left" || fromSide === "right";
+  const endHoriz = toSide === "left" || toSide === "right";
+
+  if (fromSide && toSide) {
+    if (startHoriz && !endHoriz) {
+      // Leave horizontally, bend once, enter vertically (e.g. right -> bottom)
+      return [[start, { x: end.x, y: start.y }, end]];
+    }
+    if (!startHoriz && endHoriz) {
+      // Leave vertically, bend once, enter horizontally (e.g. bottom -> left)
+      return [[start, { x: start.x, y: end.y }, end]];
+    }
+    if (startHoriz && endHoriz) {
+      return [[start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]];
+    }
+    return [[start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]];
   }
-  if (
-    fromSide === "left" ||
-    fromSide === "right" ||
-    toSide === "left" ||
-    toSide === "right" ||
-    paths.length === 0
-  ) {
-    paths.push([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
-    paths.push([start, { x: end.x, y: start.y }, end]);
+
+  // Fallback when an endpoint is a free point or line tap without a fixed side
+  if (startHoriz || endHoriz) {
+    return [[start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]];
   }
-  return paths;
+  return [[start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]];
 }
 
+function pathHitsAnyBox(pts: readonly GridPoint[], obstacles: readonly BoxBounds[]): BoxBounds[] {
+  const hits: BoxBounds[] = [];
+  for (const box of obstacles) {
+    for (let i = 1; i < pts.length; i++) {
+      if (axisSegmentHitsBox(pts[i - 1]!, pts[i]!, box)) {
+        hits.push(box);
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
+/**
+ * Treat an edge as blocked only when EVERY plausible side-normal candidate path hits an obstacle.
+ */
 function polylineBlockingBoxes(
   paths: readonly (readonly GridPoint[])[],
   obstacles: readonly BoxBounds[]
 ): BoxBounds[] {
-  const hits: BoxBounds[] = [];
-  for (const box of obstacles) {
-    const blocked = paths.some((pts) => {
-      for (let i = 1; i < pts.length; i++) {
-        if (axisSegmentHitsBox(pts[i - 1]!, pts[i]!, box)) return true;
-      }
-      return false;
-    });
-    if (blocked) hits.push(box);
+  if (paths.length === 0) return [];
+  const allHits: BoxBounds[] = [];
+  for (const pts of paths) {
+    const hits = pathHitsAnyBox(pts, obstacles);
+    if (hits.length === 0) {
+      return [];
+    }
+    allHits.push(...hits);
   }
-  return hits;
+  return allHits;
 }
 
 function asciiArrowEnteringSide(side: Side): string {
@@ -240,15 +267,21 @@ function polylineToSegmentBounds(points: readonly GridPoint[]): BoxBounds[] {
 
 /**
  * Place an edge label beside the longest axis-aligned segment of the actual routed polyline,
- * avoiding shape boxes, container headers, previously placed labels, and routed edge line segments.
+ * avoiding shape boxes, container headers, previously placed labels, routed line segments,
+ * and arrowhead cells.
  */
 function placeEdgeLabel(
   label: string,
   routedPoints: readonly GridPoint[],
   boxObstacles: readonly BoxBounds[],
-  lineObstacles: readonly BoxBounds[]
+  lineObstacles: readonly BoxBounds[],
+  arrowheadObstacles: readonly BoxBounds[]
 ): BuiltRectInput {
-  const size = computeNaturalRectSize(label, false);
+  const block = measureTextBlock(label);
+  const size = {
+    width: Math.max(1, block.maxWidth),
+    height: Math.max(1, block.lineCount),
+  };
   const expanded = expandOrthogonalPolyline(routedPoints);
 
   let segA: GridPoint = expanded[0] ?? { x: 0, y: 0 };
@@ -271,43 +304,70 @@ function placeEdgeLabel(
   };
   const mostlyVertical = Math.abs(segB.y - segA.y) >= Math.abs(segB.x - segA.x);
 
-  const candidates: GridPoint[] = mostlyVertical
-    ? [
-        { x: mid.x + 2, y: Math.max(0, mid.y - Math.floor(size.height / 2)) },
-        {
-          x: Math.max(0, mid.x - size.width - 1),
-          y: Math.max(0, mid.y - Math.floor(size.height / 2)),
-        },
-        { x: mid.x + 2, y: Math.max(0, mid.y - size.height - 1) },
-        { x: mid.x + 2, y: mid.y + 2 },
-        { x: Math.max(0, mid.x - size.width - 1), y: Math.max(0, mid.y - size.height - 1) },
-        { x: Math.max(0, mid.x - size.width - 1), y: mid.y + 2 },
-        { x: mid.x + 4, y: Math.max(0, mid.y - Math.floor(size.height / 2) - 1) },
-        {
-          x: Math.max(0, mid.x - size.width - 3),
-          y: Math.max(0, mid.y - Math.floor(size.height / 2) + 1),
-        },
-      ]
-    : [
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2)), y: Math.max(0, mid.y - size.height) },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2)), y: mid.y + 1 },
-        {
-          x: Math.max(0, mid.x - Math.floor(size.width / 2)),
-          y: Math.max(0, mid.y - size.height - 1),
-        },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2)), y: mid.y + 2 },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2) + 4), y: Math.max(0, mid.y - size.height) },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2) + 4), y: mid.y + 1 },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2) - 4), y: Math.max(0, mid.y - size.height) },
-        { x: Math.max(0, mid.x - Math.floor(size.width / 2) - 4), y: mid.y + 1 },
-      ];
+  const candidates: GridPoint[] = [];
+  const seen = new Set<string>();
+  const addCand = (x: number, y: number): void => {
+    if (x < 0 || y < 0) return;
+    const key = `${x},${y}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      candidates.push({ x, y });
+    }
+  };
 
-  // Pass 1: avoid BOTH shapes/labels AND all routed line segments
+  if (mostlyVertical) {
+    const segX = segA.x;
+    const minY = Math.min(segA.y, segB.y);
+    const maxY = Math.max(segA.y, segB.y);
+    const baseY = mid.y - Math.floor(size.height / 2);
+    const yOffsets = [0, -1, 1, -2, 2, -3, 3, -4, 4];
+
+    // Prefer a 1-cell gap on the right or left of the vertical segment, then tight 0-cell gap,
+    // trying offsets along the segment before stepping outside top/bottom bends.
+    for (const dy of yOffsets) {
+      const cy = baseY + dy;
+      if (cy < Math.max(0, minY - 1) || cy > maxY + 1) continue;
+      addCand(segX + 2, cy);
+      addCand(segX - size.width - 1, cy);
+    }
+    for (const dy of yOffsets) {
+      const cy = baseY + dy;
+      if (cy < Math.max(0, minY - 1) || cy > maxY + 1) continue;
+      addCand(segX + 1, cy);
+      addCand(segX - size.width, cy);
+    }
+    addCand(segX, minY - size.height);
+    addCand(segX, maxY + 1);
+    addCand(segX + 2, minY);
+    addCand(segX + 2, maxY);
+  } else {
+    const segY = segA.y;
+    const minX = Math.min(segA.x, segB.x);
+    const maxX = Math.max(segA.x, segB.x);
+    const baseX = Math.max(0, mid.x - Math.floor(size.width / 2));
+    const xOffsets = [0, 3, -3, 6, -6, 10, -10];
+
+    for (const dx of xOffsets) {
+      const cx = baseX + dx;
+      if (cx < Math.max(0, minX - 2) || cx > maxX + 2) continue;
+      addCand(cx, segY - size.height);
+      addCand(cx, segY + 1);
+    }
+    for (const dx of xOffsets) {
+      const cx = baseX + dx;
+      if (cx < Math.max(0, minX - 2) || cx > maxX + 2) continue;
+      addCand(cx, segY - size.height - 1);
+      addCand(cx, segY + 2);
+    }
+  }
+
+  // Pass 1: avoid boxes, labels, all routed line segments, AND keep 1-cell breathing room from arrowheads
   for (const cand of candidates) {
     const box: BoxBounds = { x: cand.x, y: cand.y, width: size.width, height: size.height };
     if (
       !boxObstacles.some((o) => boxesOverlap(box, o, 0)) &&
-      !lineObstacles.some((l) => boxesOverlap(box, l, 0))
+      !lineObstacles.some((l) => boxesOverlap(box, l, 0)) &&
+      !arrowheadObstacles.some((a) => boxesOverlap(box, a, 1))
     ) {
       return {
         name: label.replace(/\n/g, " "),
@@ -321,7 +381,26 @@ function placeEdgeLabel(
     }
   }
 
-  // Pass 2: fallback — at minimum avoid shapes and other labels
+  // Pass 2: avoid boxes, labels, AND arrowhead cells (never stamp a label over an arrowhead)
+  for (const cand of candidates) {
+    const box: BoxBounds = { x: cand.x, y: cand.y, width: size.width, height: size.height };
+    if (
+      !boxObstacles.some((o) => boxesOverlap(box, o, 0)) &&
+      !arrowheadObstacles.some((a) => boxesOverlap(box, a, 0))
+    ) {
+      return {
+        name: label.replace(/\n/g, " "),
+        text: label,
+        x: cand.x,
+        y: cand.y,
+        width: size.width,
+        height: size.height,
+        bordered: false,
+      };
+    }
+  }
+
+  // Pass 3: last-resort fallback avoiding boxes and other labels
   for (const cand of candidates) {
     const box: BoxBounds = { x: cand.x, y: cand.y, width: size.width, height: size.height };
     if (!boxObstacles.some((o) => boxesOverlap(box, o, 0))) {
@@ -337,7 +416,7 @@ function placeEdgeLabel(
     }
   }
 
-  const fallback = candidates[0]!;
+  const fallback = candidates[0] ?? { x: Math.max(0, mid.x), y: Math.max(0, mid.y) };
   return {
     name: label.replace(/\n/g, " "),
     text: label,
@@ -388,6 +467,7 @@ export function routeEdges(params: {
   const edgeLabelGroups: (string | undefined)[] = [];
   const pendingLabels: PendingEdgeLabel[] = [];
   const allLineSegmentObstacles: BoxBounds[] = [];
+  const arrowheadObstacles: BoxBounds[] = [];
 
   const nonContainerBounds: BoxBounds[] = nonContainerBoxes.map((b) => ({
     x: b.x,
@@ -805,6 +885,10 @@ export function routeEdges(params: {
 
       routedPtsForLabel = fwdPts;
       allLineSegmentObstacles.push(...polylineToSegmentBounds(fwdPts), ...polylineToSegmentBounds(revPts));
+      arrowheadObstacles.push(
+        { x: fwdEnd.x, y: fwdEnd.y, width: 1, height: 1 },
+        { x: revEnd.x, y: revEnd.y, width: 1, height: 1 }
+      );
       if (edge.id) {
         edgeGeometry.set(edge.id, fwdPts);
         edgeLineIndex.set(edge.id, fwdIdx);
@@ -819,13 +903,28 @@ export function routeEdges(params: {
         (edge.bidirectional === "double-arrow" && edge.endHead ? edge.endHead : undefined);
       const endHead = edge.endHead;
 
-      const linePts: GridPoint[] = [startRes.point, ...(effectiveWaypoints ?? []), endRes.point];
+      const linePts: GridPoint[] =
+        effectiveWaypoints && effectiveWaypoints.length > 0
+          ? [startRes.point, ...effectiveWaypoints, endRes.point]
+          : (candidateDirectPaths(startRes.point, endRes.point, startRes.side, endRes.side)[0] ?? [
+              startRes.point,
+              endRes.point,
+            ]);
       const expanded = expandOrthogonalPolyline(linePts);
       const hasActiveStartHead =
         (startHead !== undefined && startHead !== "none") ||
         (startHead === undefined && startArrow);
       const hasActiveEndHead =
         (endHead !== undefined && endHead !== "none") || (endHead === undefined && endArrow);
+
+      if (hasActiveStartHead) {
+        const hp = nudgeOutside(startRes.point, startRes.side);
+        arrowheadObstacles.push({ x: hp.x, y: hp.y, width: 1, height: 1 });
+      }
+      if (hasActiveEndHead) {
+        const hp = nudgeOutside(endRes.point, endRes.side);
+        arrowheadObstacles.push({ x: hp.x, y: hp.y, width: 1, height: 1 });
+      }
 
       const startHeadChar =
         edge.startHeadChar ??
@@ -881,9 +980,15 @@ export function routeEdges(params: {
     }
   }
 
-  // Place all edge labels after all routes are known so labels avoid EVERY line segment too.
+  // Place all edge labels after all routes are known so labels avoid EVERY line segment and arrowhead cell.
   for (const p of pendingLabels) {
-    const lblRect = placeEdgeLabel(p.label, p.routedPoints, labelObstacles, allLineSegmentObstacles);
+    const lblRect = placeEdgeLabel(
+      p.label,
+      p.routedPoints,
+      labelObstacles,
+      allLineSegmentObstacles,
+      arrowheadObstacles
+    );
     edgeLabels.push(lblRect);
     edgeLabelGroups.push(p.group);
     labelObstacles.push({

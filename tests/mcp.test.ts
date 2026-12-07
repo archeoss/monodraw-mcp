@@ -153,7 +153,7 @@ describe("monodraw-mcp stdio protocol & CLI", () => {
 
     const init = responses[0]?.result as { serverInfo?: { name?: string; version?: string } };
     expect(init?.serverInfo?.name).toBe("monodraw-mcp");
-    expect(init?.serverInfo?.version).toBe("2.3.1");
+    expect(init?.serverInfo?.version).toBe("2.3.2");
 
     const toolsRes = responses[1]?.result as { tools: Array<Record<string, unknown> & { name: string }> };
     expect(toolsRes.tools.map((t) => t.name).sort()).toEqual([

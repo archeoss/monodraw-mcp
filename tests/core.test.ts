@@ -1859,4 +1859,71 @@ describe("monodraw-mcp core & CLI oracle", () => {
     expect(lblRes.preview).toContain("return failed");
     expect(lblRes.preview).not.toContain("─return failed─");
   });
+
+  test("v2.3.2 regressions: no spurious detour on clear right->bottom L-edge, and labels never overwrite arrowheads", async () => {
+    const dir = await makeTempDir();
+
+    // 1. Finding 1: ready (x=2,y=12,w=19) -> cancelling (x=40,y=6,w=16) with fromSide="right", toSide="bottom"
+    // Direct L-path (right then up) is clear even though `generated` sits directly above `ready`.
+    const explicitPath = path.join(dir, "explicit-l.monojson");
+    const explicitRes = await opCreateDiagram({
+      filePath: explicitPath,
+      unicode: true,
+      spec: {
+        direction: "TB",
+        nodes: [
+          { id: "generated", text: "generated", x: 2, y: 6, width: 19 },
+          { id: "ready", text: "ready\n(simulation up)", x: 2, y: 12, width: 19 },
+          { id: "cancelling", text: "cancelling", x: 40, y: 6, width: 16 },
+        ],
+        edges: [
+          { from: "generated", to: "ready", fromSide: "bottom", toSide: "top" },
+          {
+            id: "e_rc",
+            name: "ReadyCancel",
+            from: "ready",
+            to: "cancelling",
+            fromSide: "right",
+            toSide: "bottom",
+            label: "cancel",
+          },
+        ],
+      },
+    });
+    expect(explicitRes.warnings).toBeUndefined();
+    const parsedExplicit = parseDocument(JSON.parse(await readFile(explicitPath, "utf8")));
+    const rcLine = parsedExplicit.lines.find((l) => l.name === "ReadyCancel")!;
+    // Must NOT add spurious detour waypoints when the side-normal L-path is clear
+    expect(rcLine.waypoints.length).toBe(0);
+    const cancelLbl = parsedExplicit.rects.find((r) => r.text === "cancel")!;
+    expect(cancelLbl.y).toBeGreaterThanOrEqual(11);
+    expect(cancelLbl.y).toBeLessThanOrEqual(16);
+
+    // 2. Finding 2: auto-layout TB a->b->c + left-pinned a->c with label "skip" must NOT overwrite a->b's arrowhead
+    const pinLeftPath = path.join(dir, "pinleft.monojson");
+    const pinLeftRes = await opCreateDiagram({
+      filePath: pinLeftPath,
+      unicode: true,
+      spec: {
+        direction: "TB",
+        nodes: [
+          { id: "a", text: "alpha" },
+          { id: "b", text: "beta" },
+          { id: "c", text: "gamma" },
+        ],
+        edges: [
+          { from: "a", to: "b" },
+          { from: "b", to: "c" },
+          { from: "a", to: "c", fromSide: "left", toSide: "left", label: "skip" },
+        ],
+      },
+    });
+    expect(pinLeftRes.warnings).toBeUndefined();
+    expect(pinLeftRes.preview).toContain("skip");
+    // Both vertical arrowheads (a->b and b->c) plus the right-entering arrowhead into gamma must survive intact
+    const downArrows = [...pinLeftRes.preview].filter((ch) => ch === "▼").length;
+    const rightArrows = [...pinLeftRes.preview].filter((ch) => ch === "▶").length;
+    expect(downArrows).toBe(2);
+    expect(rightArrows).toBe(1);
+  });
 });
