@@ -207,29 +207,56 @@ function assignLayers(
   }
 
   const preds = new Map<string, string[]>();
-  for (const item of items) preds.set(item.id, []);
-  for (const e of acyclicEdges) preds.get(e.to)!.push(e.from);
+  const succs = new Map<string, string[]>();
+  for (const item of items) {
+    preds.set(item.id, []);
+    succs.set(item.id, []);
+  }
+  for (const e of acyclicEdges) {
+    preds.get(e.to)!.push(e.from);
+    succs.get(e.from)!.push(e.to);
+  }
 
   const posInLayer = new Map<string, number>();
-  layers[0]?.forEach((item, idx) => posInLayer.set(item.id, idx));
+  const refreshPositions = (): void => {
+    for (const layer of layers) {
+      layer.forEach((item, idx) => posInLayer.set(item.id, idx));
+    }
+  };
+  refreshPositions();
 
-  for (let l = 1; l < layers.length; l++) {
-    const layer = layers[l]!;
+  const sortByBarycenter = (
+    layer: InternalItem[],
+    neighbors: ReadonlyMap<string, string[]>
+  ): void => {
     layer.sort((a, b) => {
-      const pa = preds.get(a.id) ?? [];
-      const pb = preds.get(b.id) ?? [];
+      const na = neighbors.get(a.id) ?? [];
+      const nb = neighbors.get(b.id) ?? [];
       const avgA =
-        pa.length > 0
-          ? pa.reduce((sum, p) => sum + (posInLayer.get(p) ?? 0), 0) / pa.length
-          : (indexById.get(a.id) ?? 0);
+        na.length > 0
+          ? na.reduce((sum, p) => sum + (posInLayer.get(p) ?? 0), 0) / na.length
+          : (posInLayer.get(a.id) ?? indexById.get(a.id) ?? 0);
       const avgB =
-        pb.length > 0
-          ? pb.reduce((sum, p) => sum + (posInLayer.get(p) ?? 0), 0) / pb.length
-          : (indexById.get(b.id) ?? 0);
+        nb.length > 0
+          ? nb.reduce((sum, p) => sum + (posInLayer.get(p) ?? 0), 0) / nb.length
+          : (posInLayer.get(b.id) ?? indexById.get(b.id) ?? 0);
       if (avgA !== avgB) return avgA - avgB;
       return (indexById.get(a.id) ?? 0) - (indexById.get(b.id) ?? 0);
     });
     layer.forEach((item, idx) => posInLayer.set(item.id, idx));
+  };
+
+  // Multi-pass Sugiyama barycenter sweeps (down -> up -> down) to reduce edge crossings
+  for (let pass = 0; pass < 2; pass++) {
+    for (let l = 1; l < layers.length; l++) {
+      sortByBarycenter(layers[l]!, preds);
+    }
+    for (let l = layers.length - 2; l >= 0; l--) {
+      sortByBarycenter(layers[l]!, succs);
+    }
+  }
+  for (let l = 1; l < layers.length; l++) {
+    sortByBarycenter(layers[l]!, preds);
   }
 
   return layers.filter((layer) => layer.length > 0);
@@ -373,27 +400,28 @@ export interface ComputedNodeMetrics {
 }
 
 export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
+  const effectiveText = n.text.length > 0 ? n.text : (n.label ?? "");
   switch (n.kind) {
     case "diamond": {
-      const radius = n.radius ?? computeNaturalDiamondRadius(n.text);
+      const radius = n.radius ?? computeNaturalDiamondRadius(effectiveText);
       const size = radius * 2 + 1;
       return {
         width: size,
         height: size,
         bordered: n.bordered ?? true,
-        text: n.text,
+        text: effectiveText,
         ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         radius,
         ...(n.font ? { font: n.font } : {}),
       };
     }
     case "ellipse": {
-      const natural = computeNaturalEllipseSize(n.text);
+      const natural = computeNaturalEllipseSize(effectiveText);
       return {
         width: n.width ?? natural.width,
         height: n.height ?? natural.height,
         bordered: n.bordered ?? true,
-        text: n.text,
+        text: effectiveText,
         ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         ...(n.font ? { font: n.font } : {}),
       };
@@ -414,12 +442,12 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
     case "banner": {
       const font = n.font ?? "standard";
       const bordered = n.bordered ?? false;
-      const natural = computeNaturalBannerSize(n.text, font);
+      const natural = computeNaturalBannerSize(effectiveText, font);
       return {
         width: n.width ?? (bordered ? natural.width + 2 : natural.width),
         height: n.height ?? (bordered ? natural.height + 2 : natural.height),
         bordered,
-        text: n.text,
+        text: effectiveText,
         ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         font,
       };
@@ -429,7 +457,7 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
       const bordered = n.bordered ?? n.kind !== "label";
       if (n.sections && n.sections.length > 0 && !n.font) {
         const formatted = formatSectionedBox({
-          text: n.text,
+          text: effectiveText,
           sections: n.sections,
           borderStyle: n.borderStyle,
           explicitWidth: n.width,
@@ -444,13 +472,13 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         };
       }
       const natural = n.font
-        ? computeNaturalBannerSize(n.text, n.font)
-        : computeNaturalRectSize(n.text, bordered);
+        ? computeNaturalBannerSize(effectiveText, n.font)
+        : computeNaturalRectSize(effectiveText, bordered);
       return {
         width: n.width ?? (n.font && bordered ? natural.width + 2 : natural.width),
         height: n.height ?? (n.font && bordered ? natural.height + 2 : natural.height),
         bordered,
-        text: n.text,
+        text: effectiveText,
         ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         ...(n.font ? { font: n.font } : {}),
       };

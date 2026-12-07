@@ -1688,4 +1688,100 @@ describe("monodraw-mcp core & CLI oracle", () => {
     expect(bad.warnings?.some((w) => w.code === "overlap")).toBe(true);
     expect(bad.warnings?.some((w) => w.code === "clipped_text")).toBe(true);
   });
+
+  test("v2.3 skip-edge auto-detour, waypoint-aware label placement, asciiHeads, node.label alias, and text_obscured / non_ascii lint", async () => {
+    const dir = await makeTempDir();
+    const smPath = path.join(dir, "state-machine.monojson");
+
+    // 1. State machine with skip-edge + asciiHeads + node.label alias -> pure 7-bit ASCII, zero warnings, clean detour
+    const sm = await opCreateDiagram({
+      filePath: smPath,
+      unicode: false,
+      spec: {
+        canvasName: "State Machine",
+        direction: "TB",
+        asciiHeads: true,
+        groups: [],
+        containers: [],
+        nodes: [
+          { id: "accepted", label: "accepted" },
+          { id: "generated", text: "generated" },
+          { id: "ready", text: "ready" },
+          { id: "cancelling", text: "cancelling" },
+        ],
+        edges: [
+          { from: "accepted", to: "generated" },
+          { from: "generated", to: "ready" },
+          { from: "ready", to: "cancelling" },
+          { from: "accepted", to: "cancelling", label: "cancel" },
+        ],
+      },
+    });
+
+    expect(sm.written).toBe(true);
+    expect(sm.warnings).toBeUndefined();
+    expect(sm.preview).toContain("accepted");
+    expect(sm.preview).toContain("generated");
+    expect(sm.preview).toContain("ready");
+    expect(sm.preview).toContain("cancelling");
+    expect(sm.preview).toContain("cancel");
+    expect(sm.preview).toContain("v");
+    expect(sm.preview).toContain("<");
+    // Pure 7-bit ASCII check
+    for (const ch of sm.preview) {
+      expect(ch.codePointAt(0)!).toBeLessThanOrEqual(0x7f);
+    }
+
+    // 2. Patch using `label` alias on updateNodes
+    const renamed = await opUpdateDiagram({
+      filePath: smPath,
+      unicode: false,
+      patch: {
+        updateNodes: [{ target: "accepted", label: "queued" }],
+      },
+    });
+    expect(renamed.written).toBe(true);
+    expect(renamed.warnings).toBeUndefined();
+    expect(renamed.preview).toContain("queued");
+
+    // 3. Deliberate edge routed straight through node text triggers exact `text_obscured` lint warning
+    const obscuredPath = path.join(dir, "obscured.monojson");
+    const obscured = await opCreateDiagram({
+      filePath: obscuredPath,
+      dryRun: true,
+      unicode: true,
+      spec: {
+        direction: "TB",
+        nodes: [
+          { id: "top", text: "top", x: 10, y: 2 },
+          { id: "mid", name: "Middle", text: "generated", x: 7, y: 10 },
+          { id: "bot", text: "bot", x: 10, y: 18 },
+        ],
+        edges: [
+          // Explicit waypoint forces the line straight through "generated"
+          { from: "top", to: "bot", fromSide: "bottom", toSide: "top", waypoints: [{ x: 13, y: 11 }] },
+        ],
+      },
+    });
+    expect(obscured.warnings?.some((w) => w.code === "text_obscured")).toBe(true);
+    expect(obscured.warnings?.find((w) => w.code === "text_obscured")?.message).toContain("generated");
+
+    // 4. asciiHeads=true with non-ASCII node text triggers `non_ascii` lint warning
+    const nonAsciiPath = path.join(dir, "non-ascii.monojson");
+    const nonAscii = await opCreateDiagram({
+      filePath: nonAsciiPath,
+      dryRun: true,
+      unicode: false,
+      spec: {
+        direction: "LR",
+        asciiHeads: true,
+        nodes: [
+          { id: "a", text: "café" },
+          { id: "b", text: "done" },
+        ],
+        edges: [{ from: "a", to: "b" }],
+      },
+    });
+    expect(nonAscii.warnings?.some((w) => w.code === "non_ascii")).toBe(true);
+  });
 });

@@ -75,7 +75,10 @@ export async function opCreateDiagram(params: {
     opened = true;
   }
 
-  const warnings = lintDiagram(parseDocument(built.doc));
+  const warnings = lintDiagram(parseDocument(built.doc), {
+    preview: result.preview,
+    checkAscii: parsedSpec.asciiHeads === true && !(params.unicode ?? false),
+  });
 
   return {
     filePath: resolved,
@@ -115,13 +118,12 @@ export async function opInspectDiagram(params: {
     const rawBuf = await readFile(resolved);
     const decoded = tryDecodeMonopicJson(rawBuf);
     let summary: DiagramSummary | undefined;
-    let warnings: DiagramWarning[] = [];
+    let parsedMonopic: ReturnType<typeof parseDocument> | undefined;
     let note: string | undefined;
     if (decoded !== undefined) {
       try {
-        const parsedMonopic = parseDocument(decoded);
+        parsedMonopic = parseDocument(decoded);
         summary = summarizeDocument(parsedMonopic);
-        warnings = lintDiagram(parsedMonopic);
         note =
           "Decoded from native compressed .monopic (v5); can be patched directly with monodraw_update_diagram.";
       } catch (err) {
@@ -143,6 +145,8 @@ export async function opInspectDiagram(params: {
       preview = rendered.output;
     }
 
+    const warnings = parsedMonopic ? lintDiagram(parsedMonopic, { preview }) : [];
+
     return {
       filePath: resolved,
       format: "monopic",
@@ -163,7 +167,6 @@ export async function opInspectDiagram(params: {
 
   const parsed = parseDocument(rawJson);
   const summary = summarizeDocument(parsed);
-  const warnings = lintDiagram(parsed);
 
   let preview: string | undefined;
   if (params.includePreview) {
@@ -175,6 +178,8 @@ export async function opInspectDiagram(params: {
     });
     preview = rendered.output;
   }
+
+  const warnings = lintDiagram(parsed, { preview });
 
   return {
     filePath: resolved,
@@ -256,7 +261,10 @@ export async function opUpdateDiagram(params: {
     opened = true;
   }
 
-  const warnings = lintDiagram(parseDocument(patched.doc));
+  const warnings = lintDiagram(parseDocument(patched.doc), {
+    preview: result.preview,
+    checkAscii: parsedPatch.asciiHeads === true && !(params.unicode ?? false),
+  });
 
   return {
     filePath: resolved,

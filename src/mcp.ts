@@ -20,7 +20,7 @@ import {
 } from "./schema/spec.js";
 
 const SERVER_NAME = "monodraw-mcp";
-const SERVER_VERSION = "2.2.1";
+const SERVER_VERSION = "2.3.0";
 
 /**
  * Compact wire schemas keep tools/list tiny (<900 B/tool, ~3.5 KB total, zero anyOf)

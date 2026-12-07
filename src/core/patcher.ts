@@ -437,6 +437,7 @@ export function createMonoJsonFromSpec(spec: DiagramSpec): BuildFromSpecResult {
     nonContainerBoxes,
     containers: containerBoxes,
     nonAttachableNames,
+    asciiHeads: spec.asciiHeads,
   });
 
   const materializedLines = materializeRoutedLines({
@@ -735,7 +736,11 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
   };
 
   // 1. Update existing nodes/containers/diamonds/ellipses/triangles/labels
-  for (const upd of patch.updateNodes) {
+  for (const rawUpd of patch.updateNodes) {
+    const upd =
+      rawUpd.text === undefined && rawUpd.label !== undefined
+        ? { ...rawUpd, text: rawUpd.label }
+        : rawUpd;
     const shape = resolveShapeTarget(parsed.rects, upd.target, "shape");
     const shapeObj = byId.get(shape.objectId)!;
     const ancOrigin = computeAccumulatedGroupOrigin(shape.groupId, parsed, byId);
@@ -1685,7 +1690,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
     if (n.kind === "diamond") {
       const built = buildDiamondObjects(docId, {
         name: n.name ?? n.id,
-        text: n.text,
+        text: sz.text,
         x: localX,
         y: localY,
         radius: sz.radius ?? 3,
@@ -1709,7 +1714,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
     } else if (n.kind === "ellipse") {
       const built = buildEllipseObjects(docId, {
         name: n.name ?? n.id,
-        text: n.text,
+        text: sz.text,
         x: localX,
         y: localY,
         width,
@@ -1833,6 +1838,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
       nonAttachableNames,
       existingLines,
       ambiguousLineNames,
+      asciiHeads: patch.asciiHeads,
       nonContainerBoxes: activeRects
         .filter((r) => !r.isContainer)
         .map((r) => ({
@@ -2299,6 +2305,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
       ...(patch.spacingX !== undefined ? { spacingX: patch.spacingX } : {}),
       ...(patch.spacingY !== undefined ? { spacingY: patch.spacingY } : {}),
       ...(patch.align !== undefined ? { align: patch.align } : {}),
+      ...(patch.asciiHeads !== undefined ? { asciiHeads: patch.asciiHeads } : {}),
       groups,
       containers,
       nodes,

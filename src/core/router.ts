@@ -107,15 +107,160 @@ export function interpolatePolyline(rawPoints: readonly GridPoint[], t: number):
   return pts[pts.length - 1]!;
 }
 
+function sameBox(a: BoxBounds, b: BoxBounds): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+function axisSegmentHitsBox(a: GridPoint, b: GridPoint, box: BoxBounds): boolean {
+  if (a.x === b.x) {
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    return (
+      a.x >= box.x &&
+      a.x <= box.x + box.width - 1 &&
+      Math.max(minY, box.y) <= Math.min(maxY, box.y + box.height - 1)
+    );
+  }
+  if (a.y === b.y) {
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    return (
+      a.y >= box.y &&
+      a.y <= box.y + box.height - 1 &&
+      Math.max(minX, box.x) <= Math.min(maxX, box.x + box.width - 1)
+    );
+  }
+  // Fallback bounding-box check
+  return boxesOverlap(
+    {
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      width: Math.abs(b.x - a.x) + 1,
+      height: Math.abs(b.y - a.y) + 1,
+    },
+    box,
+    0
+  );
+}
+
+/**
+ * Approximate Monodraw's default `step` routing between two points given their departure/entry sides,
+ * returning both candidate bend patterns so obstacle detection catches vertical-first and horizontal-first routes.
+ */
+function candidateDirectPaths(
+  start: GridPoint,
+  end: GridPoint,
+  fromSide: Side | undefined,
+  toSide: Side | undefined
+): GridPoint[][] {
+  if (start.x === end.x || start.y === end.y) {
+    return [[start, end]];
+  }
+  const midX = Math.round((start.x + end.x) / 2);
+  const midY = Math.round((start.y + end.y) / 2);
+  const paths: GridPoint[][] = [];
+  if (fromSide === "top" || fromSide === "bottom" || toSide === "top" || toSide === "bottom") {
+    paths.push([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
+    paths.push([start, { x: start.x, y: end.y }, end]);
+  }
+  if (fromSide === "left" || fromSide === "right" || toSide === "left" || toSide === "right" || paths.length === 0) {
+    paths.push([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
+    paths.push([start, { x: end.x, y: start.y }, end]);
+  }
+  return paths;
+}
+
+function polylineBlockingBoxes(
+  paths: readonly (readonly GridPoint[])[],
+  obstacles: readonly BoxBounds[]
+): BoxBounds[] {
+  const hits: BoxBounds[] = [];
+  for (const box of obstacles) {
+    const blocked = paths.some((pts) => {
+      for (let i = 1; i < pts.length; i++) {
+        if (axisSegmentHitsBox(pts[i - 1]!, pts[i]!, box)) return true;
+      }
+      return false;
+    });
+    if (blocked) hits.push(box);
+  }
+  return hits;
+}
+
+function asciiArrowForSide(side: Side, entering: boolean): string {
+  if (entering) {
+    switch (side) {
+      case "top":
+        return "v";
+      case "bottom":
+        return "^";
+      case "left":
+        return ">";
+      case "right":
+        return "<";
+    }
+  }
+  switch (side) {
+    case "top":
+      return "^";
+    case "bottom":
+      return "v";
+    case "left":
+      return "<";
+    case "right":
+      return ">";
+  }
+}
+
+function asciiArrowForSegment(from: GridPoint, to: GridPoint): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0 ? ">" : "<";
+  }
+  return dy >= 0 ? "v" : "^";
+}
+
+function nudgeOutside(pt: GridPoint, side: Side | undefined): GridPoint {
+  if (!side) return pt;
+  if (side === "bottom") return { x: pt.x, y: pt.y + 1 };
+  if (side === "top") return { x: pt.x, y: Math.max(0, pt.y - 1) };
+  if (side === "right") return { x: pt.x + 1, y: pt.y };
+  return { x: Math.max(0, pt.x - 1), y: pt.y };
+}
+
+/**
+ * Place an edge label beside the longest axis-aligned segment of the actual routed polyline,
+ * avoiding all shape boxes, container headers, and previously placed edge labels.
+ */
 function placeEdgeLabel(
   label: string,
-  startPt: GridPoint,
-  endPt: GridPoint,
+  routedPoints: readonly GridPoint[],
   obstacles: readonly BoxBounds[]
 ): BuiltRectInput {
   const size = computeNaturalRectSize(label, false);
-  const mid = interpolatePolyline([startPt, endPt], 0.5);
-  const mostlyVertical = Math.abs(endPt.y - startPt.y) >= Math.abs(endPt.x - startPt.x);
+  const expanded = expandOrthogonalPolyline(routedPoints);
+
+  // Pick the longest segment of the routed polyline so labels follow waypoints/detours instead of floating mid-air
+  let segA: GridPoint = expanded[0] ?? { x: 0, y: 0 };
+  let segB: GridPoint = expanded[expanded.length - 1] ?? segA;
+  let bestLen = -1;
+  for (let i = 1; i < expanded.length; i++) {
+    const a = expanded[i - 1]!;
+    const b = expanded[i]!;
+    const len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    if (len > bestLen) {
+      bestLen = len;
+      segA = a;
+      segB = b;
+    }
+  }
+
+  const mid: GridPoint = {
+    x: Math.round((segA.x + segB.x) / 2),
+    y: Math.round((segA.y + segB.y) / 2),
+  };
+  const mostlyVertical = Math.abs(segB.y - segA.y) >= Math.abs(segB.x - segA.x);
 
   const candidates: GridPoint[] = mostlyVertical
     ? [
@@ -124,6 +269,8 @@ function placeEdgeLabel(
           x: Math.max(0, mid.x - size.width - 1),
           y: Math.max(0, mid.y - Math.floor(size.height / 2)),
         },
+        { x: mid.x + 2, y: Math.max(0, mid.y - size.height - 1) },
+        { x: mid.x + 2, y: mid.y + 2 },
         { x: mid.x + 4, y: Math.max(0, mid.y - Math.floor(size.height / 2) - 1) },
         {
           x: Math.max(0, mid.x - size.width - 3),
@@ -175,8 +322,10 @@ function isLineTap(ep: EdgeEndpoint): ep is { line: string; at: number } {
  * Route all semantic edges into Monodraw v5 line inputs + non-overlapping edge labels.
  * Supports:
  *  - Dynamic box/diamond/ellipse side anchors (glued when edited in Monodraw.app)
+ *  - Obstacle-avoiding detour waypoints for skip/back edges that would cross intermediate nodes
  *  - Bidirectional double-arrow and parallel opposite-direction pairs
  *  - Live type_id: 24 T-junction taps onto previously defined or existing lines ({ line, at })
+ *  - Opt-in directional 7-bit ASCII arrowheads (asciiHeads: true)
  *  - Rich line styles, line types, dash patterns, arrowheads, and ER crow's-foot notations
  */
 export function routeEdges(params: {
@@ -188,20 +337,24 @@ export function routeEdges(params: {
   readonly nonAttachableNames?: ReadonlySet<string>;
   readonly existingLines?: ReadonlyMap<string, ExistingLineLookup>;
   readonly ambiguousLineNames?: ReadonlySet<string>;
+  readonly asciiHeads?: boolean;
 }): RoutedEdgeResult {
-  const { edges, shapes, nonContainerBoxes, containers = [], existingLines } = params;
+  const { edges, shapes, nonContainerBoxes, containers = [], existingLines, asciiHeads = false } = params;
   const lines: BuiltLineInput[] = [];
   const lineEdgeIds: (string | undefined)[] = [];
   const lineGroups: (string | undefined)[] = [];
   const edgeLabels: BuiltRectInput[] = [];
   const edgeLabelGroups: (string | undefined)[] = [];
+
+  const nonContainerBounds: BoxBounds[] = nonContainerBoxes.map((b) => ({
+    x: b.x,
+    y: b.y,
+    width: b.width,
+    height: b.height,
+  }));
+
   const labelObstacles: BoxBounds[] = [
-    ...nonContainerBoxes.map((b) => ({
-      x: b.x,
-      y: b.y,
-      width: b.width,
-      height: b.height,
-    })),
+    ...nonContainerBounds,
     ...containers.map((c) => ({
       x: c.x,
       y: c.y,
@@ -214,6 +367,10 @@ export function routeEdges(params: {
   const edgeGeometry = new Map<string, readonly GridPoint[]>();
   const edgeLineIndex = new Map<string, number>();
 
+  // Stagger multiple auto-detours so parallel skip/back edges get separate clear channels.
+  let rightDetourSlot = 0;
+  let bottomDetourSlot = 0;
+
   const resolveEndpointGeom = (
     ep: EdgeEndpoint,
     otherEp: EdgeEndpoint,
@@ -222,6 +379,7 @@ export function routeEdges(params: {
     built: BuiltLineEndpoint;
     point: GridPoint;
     side?: Side;
+    shapeLookup?: ShapeAnchorLookup;
   } => {
     if (isLineTap(ep)) {
       const targetIdx = edgeLineIndex.get(ep.line);
@@ -288,6 +446,7 @@ export function routeEdges(params: {
       built: { kind: "anchor", anchorId: shape.sideAnchorIds[side] },
       point: sideMidpoint(shape.rect, side),
       side,
+      shapeLookup: shape,
     };
   };
 
@@ -295,19 +454,154 @@ export function routeEdges(params: {
     const edge = edges[i]!;
     const baseName = edge.name ?? edge.id ?? `Line ${i + 1}`;
 
-    const startRes = resolveEndpointGeom(edge.from, edge.to, edge.fromSide);
-    const endRes = resolveEndpointGeom(edge.to, edge.from, edge.toSide);
+    let startRes = resolveEndpointGeom(edge.from, edge.to, edge.fromSide);
+    let endRes = resolveEndpointGeom(edge.to, edge.from, edge.toSide);
+    let effectiveWaypoints: readonly GridPoint[] | undefined = edge.waypoints;
 
-    const styleFields = {
+    // Obstacle-avoiding auto-detour when no explicit waypoints were provided and a direct route
+    // between two shapes would cut across an intermediate non-endpoint node (e.g. skip-edges or back-edges).
+    if (
+      (!effectiveWaypoints || effectiveWaypoints.length === 0) &&
+      edge.bidirectional !== "parallel" &&
+      startRes.shapeLookup &&
+      endRes.shapeLookup &&
+      !sameBox(startRes.shapeLookup.rect, endRes.shapeLookup.rect)
+    ) {
+      const otherBoxes = nonContainerBounds.filter(
+        (b) => !sameBox(b, startRes.shapeLookup!.rect) && !sameBox(b, endRes.shapeLookup!.rect)
+      );
+      const directCandidates = candidateDirectPaths(
+        startRes.point,
+        endRes.point,
+        startRes.side,
+        endRes.side
+      );
+      const blocking = polylineBlockingBoxes(directCandidates, otherBoxes);
+
+      if (blocking.length > 0) {
+        const dy = Math.abs(endRes.point.y - startRes.point.y);
+        const dx = Math.abs(endRes.point.x - startRes.point.x);
+        const verticalSpan = dy >= dx;
+
+        if (verticalSpan) {
+          const minY = Math.min(startRes.shapeLookup.rect.y, endRes.shapeLookup.rect.y);
+          const maxY = Math.max(
+            startRes.shapeLookup.rect.y + startRes.shapeLookup.rect.height,
+            endRes.shapeLookup.rect.y + endRes.shapeLookup.rect.height
+          );
+          const bandBoxes = nonContainerBounds.filter(
+            (b) => b.y < maxY && b.y + b.height > minY
+          );
+          const maxRight = Math.max(
+            ...bandBoxes.map((b) => b.x + b.width),
+            startRes.shapeLookup.rect.x + startRes.shapeLookup.rect.width,
+            endRes.shapeLookup.rect.x + endRes.shapeLookup.rect.width
+          );
+          const channelX = maxRight + 3 + rightDetourSlot * 3;
+          rightDetourSlot += 1;
+
+          // If endpoint sides were "auto", switch them to "right" facing the clear detour channel
+          if (edge.fromSide === "auto") {
+            startRes = {
+              ...startRes,
+              side: "right",
+              built: { kind: "anchor", anchorId: startRes.shapeLookup.sideAnchorIds.right },
+              point: sideMidpoint(startRes.shapeLookup.rect, "right"),
+            };
+          }
+          if (edge.toSide === "auto") {
+            endRes = {
+              ...endRes,
+              side: "right",
+              built: { kind: "anchor", anchorId: endRes.shapeLookup.sideAnchorIds.right },
+              point: sideMidpoint(endRes.shapeLookup.rect, "right"),
+            };
+          }
+
+          const exitPt =
+            startRes.side === "top" || startRes.side === "bottom"
+              ? nudgeOutside(startRes.point, startRes.side)
+              : startRes.point;
+          const entryPt =
+            endRes.side === "top" || endRes.side === "bottom"
+              ? nudgeOutside(endRes.point, endRes.side)
+              : endRes.point;
+
+          const wps: GridPoint[] = [];
+          if (exitPt.x !== startRes.point.x || exitPt.y !== startRes.point.y) {
+            wps.push(exitPt);
+          }
+          wps.push({ x: channelX, y: exitPt.y }, { x: channelX, y: entryPt.y });
+          if (entryPt.x !== endRes.point.x || entryPt.y !== endRes.point.y) {
+            wps.push(entryPt);
+          }
+          effectiveWaypoints = wps;
+        } else {
+          const minX = Math.min(startRes.shapeLookup.rect.x, endRes.shapeLookup.rect.x);
+          const maxX = Math.max(
+            startRes.shapeLookup.rect.x + startRes.shapeLookup.rect.width,
+            endRes.shapeLookup.rect.x + endRes.shapeLookup.rect.width
+          );
+          const bandBoxes = nonContainerBounds.filter(
+            (b) => b.x < maxX && b.x + b.width > minX
+          );
+          const maxBottom = Math.max(
+            ...bandBoxes.map((b) => b.y + b.height),
+            startRes.shapeLookup.rect.y + startRes.shapeLookup.rect.height,
+            endRes.shapeLookup.rect.y + endRes.shapeLookup.rect.height
+          );
+          const channelY = maxBottom + 2 + bottomDetourSlot * 2;
+          bottomDetourSlot += 1;
+
+          if (edge.fromSide === "auto") {
+            startRes = {
+              ...startRes,
+              side: "bottom",
+              built: { kind: "anchor", anchorId: startRes.shapeLookup.sideAnchorIds.bottom },
+              point: sideMidpoint(startRes.shapeLookup.rect, "bottom"),
+            };
+          }
+          if (edge.toSide === "auto") {
+            endRes = {
+              ...endRes,
+              side: "bottom",
+              built: { kind: "anchor", anchorId: endRes.shapeLookup.sideAnchorIds.bottom },
+              point: sideMidpoint(endRes.shapeLookup.rect, "bottom"),
+            };
+          }
+
+          const exitPt =
+            startRes.side === "left" || startRes.side === "right"
+              ? nudgeOutside(startRes.point, startRes.side)
+              : startRes.point;
+          const entryPt =
+            endRes.side === "left" || endRes.side === "right"
+              ? nudgeOutside(endRes.point, endRes.side)
+              : endRes.point;
+
+          const wps: GridPoint[] = [];
+          if (exitPt.x !== startRes.point.x || exitPt.y !== startRes.point.y) {
+            wps.push(exitPt);
+          }
+          wps.push({ x: exitPt.x, y: channelY }, { x: entryPt.x, y: channelY });
+          if (entryPt.x !== endRes.point.x || entryPt.y !== endRes.point.y) {
+            wps.push(entryPt);
+          }
+          effectiveWaypoints = wps;
+        }
+      }
+    }
+
+    const baseStyleFields = {
       ...(edge.lineStyle ? { lineStyle: edge.lineStyle } : {}),
       ...(edge.lineType ? { lineType: edge.lineType } : {}),
       ...(edge.dashed !== undefined ? { dashed: edge.dashed } : {}),
       ...(edge.dash ? { dash: edge.dash } : {}),
       ...(edge.headNotation ? { headNotation: edge.headNotation } : {}),
       ...(edge.color ? { color: edge.color } : {}),
-      ...(edge.startHeadChar !== undefined ? { startHeadChar: edge.startHeadChar } : {}),
-      ...(edge.endHeadChar !== undefined ? { endHeadChar: edge.endHeadChar } : {}),
     };
+
+    let routedPtsForLabel: readonly GridPoint[];
 
     if (edge.bidirectional === "parallel") {
       const mostlyVertical =
@@ -320,18 +614,36 @@ export function routeEdges(params: {
       const s2: GridPoint = { x: endRes.point.x + dx, y: endRes.point.y + dy };
       const e2: GridPoint = { x: startRes.point.x + dx, y: startRes.point.y + dy };
 
-      const nudgeOutside = (pt: GridPoint, side: Side | undefined): GridPoint => {
-        if (!side) return pt;
-        if (side === "bottom") return { x: pt.x, y: pt.y + 1 };
-        if (side === "top") return { x: pt.x, y: Math.max(0, pt.y - 1) };
-        if (side === "right") return { x: pt.x + 1, y: pt.y };
-        return { x: Math.max(0, pt.x - 1), y: pt.y };
-      };
-
       const fwdStart = nudgeOutside(s1, startRes.side);
       const fwdEnd = nudgeOutside(e1, endRes.side);
       const revStart = nudgeOutside(s2, endRes.side);
       const revEnd = nudgeOutside(e2, startRes.side);
+
+      const fwdPts: GridPoint[] = [fwdStart, ...(effectiveWaypoints ?? []), fwdEnd];
+      const revPts: GridPoint[] = [revStart, ...(effectiveWaypoints ?? []), revEnd];
+
+      const fwdExpanded = expandOrthogonalPolyline(fwdPts);
+      const revExpanded = expandOrthogonalPolyline(revPts);
+      const fwdEndChar =
+        edge.endHeadChar ??
+        (asciiHeads
+          ? endRes.side
+            ? asciiArrowForSide(endRes.side, true)
+            : asciiArrowForSegment(
+                fwdExpanded[Math.max(0, fwdExpanded.length - 2)]!,
+                fwdExpanded[fwdExpanded.length - 1]!
+              )
+          : undefined);
+      const revEndChar =
+        edge.startHeadChar ??
+        (asciiHeads
+          ? startRes.side
+            ? asciiArrowForSide(startRes.side, true)
+            : asciiArrowForSegment(
+                revExpanded[Math.max(0, revExpanded.length - 2)]!,
+                revExpanded[revExpanded.length - 1]!
+              )
+          : undefined);
 
       const fwdIdx = lines.length;
       lines.push(
@@ -339,17 +651,18 @@ export function routeEdges(params: {
           name: `${baseName} (fwd)`,
           start: { kind: "point", x: fwdStart.x, y: fwdStart.y },
           end: { kind: "point", x: fwdEnd.x, y: fwdEnd.y },
-          waypoints: edge.waypoints,
+          waypoints: effectiveWaypoints,
           startArrow: false,
           endArrow: true,
           ...(edge.endHead ? { endHead: edge.endHead } : {}),
-          ...styleFields,
+          ...(fwdEndChar !== undefined ? { endHeadChar: fwdEndChar } : {}),
+          ...baseStyleFields,
         },
         {
           name: `${baseName} (rev)`,
           start: { kind: "point", x: revStart.x, y: revStart.y },
           end: { kind: "point", x: revEnd.x, y: revEnd.y },
-          waypoints: edge.waypoints,
+          waypoints: effectiveWaypoints,
           startArrow: false,
           endArrow: true,
           ...(edge.startHead
@@ -357,13 +670,14 @@ export function routeEdges(params: {
             : edge.endHead
               ? { endHead: edge.endHead }
               : {}),
-          ...styleFields,
+          ...(revEndChar !== undefined ? { endHeadChar: revEndChar } : {}),
+          ...baseStyleFields,
         }
       );
       lineEdgeIds.push(edge.id, edge.id);
       lineGroups.push(edge.group, edge.group);
 
-      const fwdPts: GridPoint[] = [fwdStart, ...(edge.waypoints ?? []), fwdEnd];
+      routedPtsForLabel = fwdPts;
       if (edge.id) {
         edgeGeometry.set(edge.id, fwdPts);
         edgeLineIndex.set(edge.id, fwdIdx);
@@ -378,22 +692,50 @@ export function routeEdges(params: {
         (edge.bidirectional === "double-arrow" && edge.endHead ? edge.endHead : undefined);
       const endHead = edge.endHead;
 
+      const linePts: GridPoint[] = [startRes.point, ...(effectiveWaypoints ?? []), endRes.point];
+      const expanded = expandOrthogonalPolyline(linePts);
+      const hasActiveStartHead =
+        (startHead !== undefined && startHead !== "none") ||
+        (startHead === undefined && startArrow);
+      const hasActiveEndHead =
+        (endHead !== undefined && endHead !== "none") || (endHead === undefined && endArrow);
+
+      const startHeadChar =
+        edge.startHeadChar ??
+        (asciiHeads && hasActiveStartHead
+          ? startRes.side
+            ? asciiArrowForSide(startRes.side, true)
+            : asciiArrowForSegment(expanded[Math.min(1, expanded.length - 1)]!, expanded[0]!)
+          : undefined);
+      const endHeadChar =
+        edge.endHeadChar ??
+        (asciiHeads && hasActiveEndHead
+          ? endRes.side
+            ? asciiArrowForSide(endRes.side, true)
+            : asciiArrowForSegment(
+                expanded[Math.max(0, expanded.length - 2)]!,
+                expanded[expanded.length - 1]!
+              )
+          : undefined);
+
       const lineIdx = lines.length;
       lines.push({
         name: baseName,
         start: startRes.built,
         end: endRes.built,
-        waypoints: edge.waypoints,
+        waypoints: effectiveWaypoints,
         startArrow,
         endArrow,
         ...(startHead ? { startHead } : {}),
         ...(endHead ? { endHead } : {}),
-        ...styleFields,
+        ...(startHeadChar !== undefined ? { startHeadChar } : {}),
+        ...(endHeadChar !== undefined ? { endHeadChar } : {}),
+        ...baseStyleFields,
       });
       lineEdgeIds.push(edge.id);
       lineGroups.push(edge.group);
 
-      const linePts: GridPoint[] = [startRes.point, ...(edge.waypoints ?? []), endRes.point];
+      routedPtsForLabel = linePts;
       if (edge.id) {
         edgeGeometry.set(edge.id, linePts);
         edgeLineIndex.set(edge.id, lineIdx);
@@ -403,7 +745,7 @@ export function routeEdges(params: {
     }
 
     if (edge.label) {
-      const lblRect = placeEdgeLabel(edge.label, startRes.point, endRes.point, labelObstacles);
+      const lblRect = placeEdgeLabel(edge.label, routedPtsForLabel, labelObstacles);
       edgeLabels.push(lblRect);
       edgeLabelGroups.push(edge.group);
       labelObstacles.push({
