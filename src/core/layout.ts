@@ -5,6 +5,7 @@ import {
   computeNaturalRectSize,
   computeTriangleSize,
   displayWidth,
+  formatSectionedBox,
 } from "./display-width.js";
 import type {
   BorderCharsSpec,
@@ -12,6 +13,7 @@ import type {
   DashPattern,
   DiagramSpec,
   Direction,
+  LayoutAlign,
   NodeKind,
   NodeSpec,
   ShadowSpec,
@@ -233,14 +235,23 @@ function assignLayers(
   return layers.filter((layer) => layer.length > 0);
 }
 
+function alignOffset(avail: number, itemSize: number, align: LayoutAlign): number {
+  const diff = avail - itemSize;
+  if (diff <= 0 || align === "start") return 0;
+  if (align === "end") return diff;
+  return Math.floor(diff / 2);
+}
+
 function packLayers(
   layers: readonly (readonly InternalItem[])[],
-  direction: Direction
+  direction: Direction,
+  options: { readonly spacingX: number; readonly spacingY: number; readonly align: LayoutAlign }
 ): {
   readonly positions: Map<string, { x: number; y: number }>;
   readonly totalWidth: number;
   readonly totalHeight: number;
 } {
+  const { spacingX, spacingY, align } = options;
   const positions = new Map<string, { x: number; y: number }>();
   if (layers.length === 0) {
     return { positions, totalWidth: 0, totalHeight: 0 };
@@ -251,7 +262,7 @@ function packLayers(
     const layerWidths = autoLayers.map(
       (layer) =>
         layer.reduce((sum, item) => sum + item.width, 0) +
-        Math.max(0, layer.length - 1) * H_GUTTER
+        Math.max(0, layer.length - 1) * spacingX
     );
     const maxLayerWidth = Math.max(...layerWidths, 0);
     let cursorY = 0;
@@ -259,12 +270,15 @@ function packLayers(
     for (let li = 0; li < layers.length; li++) {
       const layer = layers[li]!;
       const autoInLayer = autoLayers[li]!;
-      const layerH = Math.max(...(autoInLayer.length > 0 ? autoInLayer : layer).map((i) => i.height));
+      const layerH =
+        autoInLayer.length > 0
+          ? Math.max(...autoInLayer.map((i) => i.height))
+          : Math.max(...layer.map((i) => i.height));
       const lw = layerWidths[li]!;
-      let cursorX = Math.floor((maxLayerWidth - lw) / 2);
+      let cursorX = alignOffset(maxLayerWidth, lw, align);
 
       for (const item of layer) {
-        const yOffset = Math.floor((layerH - item.height) / 2);
+        const yOffset = alignOffset(layerH, item.height, align);
         if (item.explicitX !== undefined) {
           positions.set(item.id, {
             x: item.explicitX,
@@ -275,11 +289,11 @@ function packLayers(
             x: cursorX,
             y: item.explicitY ?? cursorY + yOffset,
           });
-          cursorX += item.width + H_GUTTER;
+          cursorX += item.width + spacingX;
         }
       }
       if (autoInLayer.length > 0) {
-        cursorY += layerH + V_GUTTER;
+        cursorY += layerH + spacingY;
       }
     }
 
@@ -294,29 +308,43 @@ function packLayers(
     }
     return { positions, totalWidth: maxRight, totalHeight: maxBottom };
   } else {
-    const layerHeights = layers.map(
+    const autoLayers = layers.map((layer) => layer.filter((i) => i.explicitX === undefined));
+    const layerHeights = autoLayers.map(
       (layer) =>
         layer.reduce((sum, item) => sum + item.height, 0) +
-        Math.max(0, layer.length - 1) * V_GUTTER
+        Math.max(0, layer.length - 1) * spacingY
     );
     const maxLayerHeight = Math.max(...layerHeights, 0);
     let cursorX = 0;
 
     for (let li = 0; li < layers.length; li++) {
       const layer = layers[li]!;
-      const layerW = Math.max(...layer.map((i) => i.width));
+      const autoInLayer = autoLayers[li]!;
+      const layerW =
+        autoInLayer.length > 0
+          ? Math.max(...autoInLayer.map((i) => i.width))
+          : Math.max(...layer.map((i) => i.width));
       const lh = layerHeights[li]!;
-      let cursorY = Math.floor((maxLayerHeight - lh) / 2);
+      let cursorY = alignOffset(maxLayerHeight, lh, align);
 
       for (const item of layer) {
-        const xOffset = Math.floor((layerW - item.width) / 2);
-        positions.set(item.id, {
-          x: item.explicitX ?? cursorX + xOffset,
-          y: item.explicitY ?? cursorY,
-        });
-        cursorY += item.height + V_GUTTER;
+        const xOffset = alignOffset(layerW, item.width, align);
+        if (item.explicitX !== undefined) {
+          positions.set(item.id, {
+            x: item.explicitX,
+            y: item.explicitY ?? cursorY,
+          });
+        } else {
+          positions.set(item.id, {
+            x: cursorX + xOffset,
+            y: item.explicitY ?? cursorY,
+          });
+          cursorY += item.height + spacingY;
+        }
       }
-      cursorX += layerW + H_GUTTER;
+      if (autoInLayer.length > 0) {
+        cursorX += layerW + spacingX;
+      }
     }
 
     let maxRight = 0;
@@ -336,6 +364,8 @@ export interface ComputedNodeMetrics {
   readonly width: number;
   readonly height: number;
   readonly bordered: boolean;
+  readonly text: string;
+  readonly textAlignment?: TextAlignmentName;
   readonly font?: string;
   readonly radius?: number;
   readonly orientation?: TriangleOrientationName;
@@ -351,6 +381,8 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         width: size,
         height: size,
         bordered: n.bordered ?? true,
+        text: n.text,
+        ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         radius,
         ...(n.font ? { font: n.font } : {}),
       };
@@ -361,6 +393,8 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         width: n.width ?? natural.width,
         height: n.height ?? natural.height,
         bordered: n.bordered ?? true,
+        text: n.text,
+        ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         ...(n.font ? { font: n.font } : {}),
       };
     }
@@ -372,6 +406,7 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         width: sz.width,
         height: sz.height,
         bordered: true,
+        text: "",
         orientation,
         length: sz.effectiveLength,
       };
@@ -384,12 +419,30 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         width: n.width ?? (bordered ? natural.width + 2 : natural.width),
         height: n.height ?? (bordered ? natural.height + 2 : natural.height),
         bordered,
+        text: n.text,
+        ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         font,
       };
     }
     case "box":
     case "label": {
       const bordered = n.bordered ?? n.kind !== "label";
+      if (n.sections && n.sections.length > 0 && !n.font) {
+        const formatted = formatSectionedBox({
+          text: n.text,
+          sections: n.sections,
+          borderStyle: n.borderStyle,
+          explicitWidth: n.width,
+          dividerChar: n.dividerChar,
+        });
+        return {
+          width: n.width ?? formatted.width,
+          height: n.height ?? formatted.height,
+          bordered,
+          text: formatted.text,
+          textAlignment: n.textAlignment ?? "left",
+        };
+      }
       const natural = n.font
         ? computeNaturalBannerSize(n.text, n.font)
         : computeNaturalRectSize(n.text, bordered);
@@ -397,6 +450,8 @@ export function computeNodeMetrics(n: NodeSpec): ComputedNodeMetrics {
         width: n.width ?? (n.font && bordered ? natural.width + 2 : natural.width),
         height: n.height ?? (n.font && bordered ? natural.height + 2 : natural.height),
         bordered,
+        text: n.text,
+        ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
         ...(n.font ? { font: n.font } : {}),
       };
     }
@@ -570,6 +625,12 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
     readonly childRelPositions: Map<string, { x: number; y: number }>;
   }
 
+  const packOpts = {
+    spacingX: spec.spacingX ?? H_GUTTER,
+    spacingY: spec.spacingY ?? V_GUTTER,
+    align: spec.align ?? "center",
+  } as const;
+
   const computedScopes = new Map<string | undefined, ComputedScope>();
 
   const computeScope = (containerId: string | undefined): ComputedScope => {
@@ -607,7 +668,7 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
     }
 
     const layers = assignLayers(items, edgesByScope.get(containerId) ?? []);
-    const packed = packLayers(layers, spec.direction);
+    const packed = packLayers(layers, spec.direction, packOpts);
 
     const result: ComputedScope = {
       width: packed.totalWidth,
@@ -683,7 +744,7 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
       const rect: PositionedRect = {
         semanticId: n.id,
         name: n.name ?? n.id,
-        text: n.text,
+        text: sz.text,
         kind: n.kind,
         x: absX,
         y: absY,
@@ -707,7 +768,7 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
         ...(n.textColor ? { textColor: n.textColor } : {}),
         ...(n.shadow ? { shadow: n.shadow } : {}),
         ...(sz.font ? { font: sz.font } : {}),
-        ...(n.textAlignment ? { textAlignment: n.textAlignment } : {}),
+        ...(sz.textAlignment ? { textAlignment: sz.textAlignment } : {}),
         ...(n.textPosition ? { textPosition: n.textPosition } : {}),
         ...(sz.radius !== undefined ? { radius: sz.radius } : {}),
         ...(sz.orientation ? { orientation: sz.orientation } : {}),
@@ -719,6 +780,88 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
   };
 
   materialize(undefined, 2, 1);
+
+  // Post-materialize container wrap pass (innermost-to-outermost):
+  // If any child inside a container used explicit coordinates (or was pushed outward),
+  // expand/snap unpinned container dimensions so the container cleanly encloses all its children.
+  for (let i = containerRects.length - 1; i >= 0; i--) {
+    const cur = containerRects[i]!;
+    const cSpec = containerById.get(cur.semanticId);
+    if (!cSpec) continue;
+
+    const directChildren: PositionedRect[] = [
+      ...containerRects.filter((r) => r.parentContainer === cur.semanticId),
+      ...nodeRects.filter((r) => r.parentContainer === cur.semanticId),
+    ];
+    if (directChildren.length === 0) continue;
+
+    const hasExplicitChild = directChildren.some((ch) => {
+      const nSpec = nodeById.get(ch.semanticId);
+      const subCSpec = containerById.get(ch.semanticId);
+      return (
+        (nSpec !== undefined && (nSpec.x !== undefined || nSpec.y !== undefined)) ||
+        (subCSpec !== undefined && (subCSpec.x !== undefined || subCSpec.y !== undefined))
+      );
+    });
+    const allChildrenExplicit = directChildren.every((ch) => {
+      const nSpec = nodeById.get(ch.semanticId);
+      const subCSpec = containerById.get(ch.semanticId);
+      return (
+        (nSpec !== undefined && nSpec.x !== undefined && nSpec.y !== undefined) ||
+        (subCSpec !== undefined && subCSpec.x !== undefined && subCSpec.y !== undefined)
+      );
+    });
+    if (!hasExplicitChild) continue;
+
+    const minX = Math.min(...directChildren.map((ch) => ch.x));
+    const minY = Math.min(...directChildren.map((ch) => ch.y));
+    const maxRight = Math.max(...directChildren.map((ch) => ch.x + ch.width));
+    const maxBottom = Math.max(...directChildren.map((ch) => ch.y + ch.height));
+
+    const padX = cSpec.paddingX;
+    const padY = cSpec.paddingY;
+    const reqX = Math.max(0, minX - 1 - padX);
+    const reqY = Math.max(0, minY - 1 - CONTAINER_HEADER_ROWS - padY);
+    const reqRight = maxRight + 1 + padX;
+    const reqBottom = maxBottom + 1 + padY;
+    const minHeaderW = displayWidth(cSpec.label) + 4;
+
+    const nextX =
+      cSpec.x !== undefined ? cur.x : allChildrenExplicit ? reqX : Math.min(cur.x, reqX);
+    const nextY =
+      cSpec.y !== undefined ? cur.y : allChildrenExplicit ? reqY : Math.min(cur.y, reqY);
+    const nextWidth =
+      cSpec.width !== undefined
+        ? cur.width
+        : Math.max(
+            minHeaderW,
+            allChildrenExplicit ? reqRight - nextX : Math.max(cur.x + cur.width, reqRight) - nextX
+          );
+    const nextHeight =
+      cSpec.height !== undefined
+        ? cur.height
+        : Math.max(
+            5,
+            allChildrenExplicit ? reqBottom - nextY : Math.max(cur.y + cur.height, reqBottom) - nextY
+          );
+
+    if (
+      nextX !== cur.x ||
+      nextY !== cur.y ||
+      nextWidth !== cur.width ||
+      nextHeight !== cur.height
+    ) {
+      const updated: PositionedRect = {
+        ...cur,
+        x: nextX,
+        y: nextY,
+        width: nextWidth,
+        height: nextHeight,
+      };
+      containerRects[i] = updated;
+      byId.set(cur.semanticId, updated);
+    }
+  }
 
   const labelRects: PositionedRect[] = [];
   const occupiedNonContainer = (): BoxBounds[] => [...nodeRects, ...labelRects];
@@ -767,7 +910,7 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
     const rect: PositionedRect = {
       semanticId: lbl.id,
       name: lbl.name ?? lbl.id,
-      text: lbl.text,
+      text: sz.text,
       kind: lbl.kind,
       x,
       y,
@@ -791,7 +934,7 @@ export function layoutDiagram(spec: DiagramSpec): LayoutResult {
       ...(lbl.textColor ? { textColor: lbl.textColor } : {}),
       ...(lbl.shadow ? { shadow: lbl.shadow } : {}),
       ...(sz.font ? { font: sz.font } : {}),
-      ...(lbl.textAlignment ? { textAlignment: lbl.textAlignment } : {}),
+      ...(sz.textAlignment ? { textAlignment: sz.textAlignment } : {}),
       ...(lbl.textPosition ? { textPosition: lbl.textPosition } : {}),
       ...(sz.radius !== undefined ? { radius: sz.radius } : {}),
       ...(sz.orientation ? { orientation: sz.orientation } : {}),

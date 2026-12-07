@@ -5,6 +5,7 @@ import {
   computeNaturalRectSize,
   computeTriangleSize,
   displayWidth,
+  formatSectionedBox,
   measureTextBlock,
 } from "./display-width.js";
 import {
@@ -1067,23 +1068,44 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
 
     if (shape.modelTextId) {
       const textObj = byId.get(shape.modelTextId);
-      if (textObj) {
-        applyTextStyleUpdates(textObj, upd);
-      }
-      if (
-        (upd.text !== undefined || upd.font !== undefined) &&
-        upd.autoResize &&
-        upd.width === undefined &&
-        upd.height === undefined
-      ) {
-        const nextText = upd.text ?? shape.text;
-        const natural = effectiveFont
-          ? computeNaturalBannerSize(nextText, effectiveFont)
-          : computeNaturalRectSize(nextText, effectiveBordered);
-        const targetW = effectiveFont && effectiveBordered ? natural.width + 2 : natural.width;
-        const targetH = effectiveFont && effectiveBordered ? natural.height + 2 : natural.height;
-        if (targetW > nextWidth) nextWidth = targetW;
-        if (targetH > nextHeight) nextHeight = targetH;
+      if (upd.sections && upd.sections.length > 0 && !effectiveFont) {
+        const formatted = formatSectionedBox({
+          text: upd.text,
+          sections: upd.sections,
+          borderStyle: upd.borderStyle ?? shape.borderStyle,
+          explicitWidth: upd.width,
+          dividerChar: upd.dividerChar,
+        });
+        if (textObj) {
+          applyTextStyleUpdates(textObj, {
+            ...upd,
+            text: formatted.text,
+            textAlignment: upd.textAlignment ?? "left",
+          });
+        }
+        if (upd.autoResize) {
+          if (upd.width === undefined) nextWidth = formatted.width;
+          if (upd.height === undefined) nextHeight = formatted.height;
+        }
+      } else {
+        if (textObj) {
+          applyTextStyleUpdates(textObj, upd);
+        }
+        if (
+          (upd.text !== undefined || upd.font !== undefined) &&
+          upd.autoResize &&
+          upd.width === undefined &&
+          upd.height === undefined
+        ) {
+          const nextText = upd.text ?? shape.text;
+          const natural = effectiveFont
+            ? computeNaturalBannerSize(nextText, effectiveFont)
+            : computeNaturalRectSize(nextText, effectiveBordered);
+          const targetW = effectiveFont && effectiveBordered ? natural.width + 2 : natural.width;
+          const targetH = effectiveFont && effectiveBordered ? natural.height + 2 : natural.height;
+          if (targetW > nextWidth) nextWidth = targetW;
+          if (targetH > nextHeight) nextHeight = targetH;
+        }
       }
     }
 
@@ -1728,7 +1750,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
     } else {
       const built = buildRectObjects(docId, {
         name: n.name ?? n.id,
-        text: n.text,
+        text: sz.text,
         x: localX,
         y: localY,
         width,
@@ -1746,7 +1768,7 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
         textColor: n.textColor,
         shadow: n.shadow,
         font: sz.font,
-        textAlignment: n.textAlignment,
+        textAlignment: sz.textAlignment,
         textPosition: n.textPosition,
       });
       doc.object_list.push(...built.objects);
@@ -2274,6 +2296,9 @@ export function applyDiagramPatch(rawInput: unknown, patch: DiagramPatch): Patch
     const rebuilt = createMonoJsonFromSpec({
       canvasName: reparsed.canvasName,
       direction: patch.direction ?? "TB",
+      ...(patch.spacingX !== undefined ? { spacingX: patch.spacingX } : {}),
+      ...(patch.spacingY !== undefined ? { spacingY: patch.spacingY } : {}),
+      ...(patch.align !== undefined ? { align: patch.align } : {}),
       groups,
       containers,
       nodes,

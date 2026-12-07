@@ -1,6 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { tryDecodeMonopicJson } from "../schema/monojson.js";
+import { lintDiagram, type DiagramWarning } from "./lint.js";
 import { applyDiagramPatch, createMonoJsonFromSpec, type PatchSummary } from "./patcher.js";
 import { parseDocument, summarizeDocument, type DiagramSummary } from "./parser.js";
 import {
@@ -36,6 +37,7 @@ export interface CreateDiagramOutput {
   readonly groupIds?: Readonly<Record<string, string>>;
   readonly lineIds: readonly string[];
   readonly preview: string;
+  readonly warnings?: readonly DiagramWarning[];
 }
 
 export async function opCreateDiagram(params: {
@@ -73,6 +75,8 @@ export async function opCreateDiagram(params: {
     opened = true;
   }
 
+  const warnings = lintDiagram(parseDocument(built.doc));
+
   return {
     filePath: resolved,
     written: result.written,
@@ -82,6 +86,7 @@ export async function opCreateDiagram(params: {
     ...(Object.keys(built.groupIds).length > 0 ? { groupIds: built.groupIds } : {}),
     lineIds: built.lineIds,
     preview: result.preview,
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 
@@ -90,6 +95,7 @@ export interface InspectDiagramOutput {
   readonly format: "monojson" | "monopic";
   readonly summary?: DiagramSummary;
   readonly preview?: string;
+  readonly warnings?: readonly DiagramWarning[];
   readonly note?: string;
 }
 
@@ -109,10 +115,13 @@ export async function opInspectDiagram(params: {
     const rawBuf = await readFile(resolved);
     const decoded = tryDecodeMonopicJson(rawBuf);
     let summary: DiagramSummary | undefined;
+    let warnings: DiagramWarning[] = [];
     let note: string | undefined;
     if (decoded !== undefined) {
       try {
-        summary = summarizeDocument(parseDocument(decoded));
+        const parsedMonopic = parseDocument(decoded);
+        summary = summarizeDocument(parsedMonopic);
+        warnings = lintDiagram(parsedMonopic);
         note =
           "Decoded from native compressed .monopic (v5); can be patched directly with monodraw_update_diagram.";
       } catch (err) {
@@ -139,6 +148,7 @@ export async function opInspectDiagram(params: {
       format: "monopic",
       ...(summary ? { summary } : {}),
       ...(preview !== undefined ? { preview } : {}),
+      ...(warnings.length > 0 ? { warnings } : {}),
       ...(note ? { note } : {}),
     };
   }
@@ -153,6 +163,7 @@ export async function opInspectDiagram(params: {
 
   const parsed = parseDocument(rawJson);
   const summary = summarizeDocument(parsed);
+  const warnings = lintDiagram(parsed);
 
   let preview: string | undefined;
   if (params.includePreview) {
@@ -170,6 +181,7 @@ export async function opInspectDiagram(params: {
     format: "monojson",
     summary,
     ...(preview !== undefined ? { preview } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 
@@ -180,6 +192,7 @@ export interface UpdateDiagramOutput {
   readonly opened: boolean;
   readonly changes: PatchSummary;
   readonly preview: string;
+  readonly warnings?: readonly DiagramWarning[];
 }
 
 export async function opUpdateDiagram(params: {
@@ -243,6 +256,8 @@ export async function opUpdateDiagram(params: {
     opened = true;
   }
 
+  const warnings = lintDiagram(parseDocument(patched.doc));
+
   return {
     filePath: resolved,
     written: result.written,
@@ -250,6 +265,7 @@ export async function opUpdateDiagram(params: {
     opened,
     changes: patched.summary,
     preview: result.preview,
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 

@@ -15,7 +15,7 @@ import {
 import { DiagramPatchSchema, DiagramSpecSchema } from "./schema/spec.js";
 
 const SERVER_NAME = "monodraw-mcp";
-const SERVER_VERSION = "2.1.0";
+const SERVER_VERSION = "2.2.0";
 
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -28,7 +28,7 @@ export function createServer(): McpServer {
     {
       title: "Create Monodraw Diagram",
       description:
-        "Create a native Monodraw v5 .monojson or .monopic diagram from a semantic spec: nested containers, boxes, diamonds, ellipses, triangles, FIGlet banners, floating labels, native groups, border/line styles & dashes, custom border/head glyphs, hex colors, drop shadows, backgrounds, rich arrowheads & ER crow's-foot notation, parallel bidirectional pairs, and live type_id: 24 T-junctions. Validates atomically via /usr/local/bin/monodraw and returns the rendered ASCII/Unicode preview inline. Refuses to overwrite existing files unless overwrite=true. Stays headless unless open=true.",
+        "Create a native Monodraw v5 .monojson or .monopic diagram from a semantic spec: nested containers (auto-wrapping explicit or auto-laid-out children), sectioned ER/UML entity boxes, boxes, diamonds, ellipses, triangles, FIGlet banners, floating labels, native groups, border/line styles & dashes, custom border/head glyphs, hex colors, drop shadows, backgrounds, rich arrowheads & ER crow's-foot notation, parallel bidirectional pairs, and live type_id: 24 T-junctions. Validates atomically via /usr/local/bin/monodraw, runs layout lint checks (overlap/clipping/bounds warnings), and returns the rendered ASCII/Unicode preview inline. Refuses to overwrite existing files unless overwrite=true. Stays headless unless open=true.",
       inputSchema: z.strictObject({
         filePath: z
           .string()
@@ -69,7 +69,11 @@ export function createServer(): McpServer {
         ? `Dry-run validated (not written): ${result.filePath}`
         : `Created ${result.filePath}${result.opened ? " (opened in Monodraw)" : ""}`;
       const groupsLine = result.groupIds ? `\nGroups: ${JSON.stringify(result.groupIds)}` : "";
-      const text = `${header}\n\n\`\`\`text\n${result.preview.trimEnd()}\n\`\`\`\n\nNodes: ${JSON.stringify(result.nodeIds)}${groupsLine}`;
+      const warningsLine =
+        result.warnings && result.warnings.length > 0
+          ? `\nWarnings:\n${result.warnings.map((w) => `- [${w.code}] ${w.message}`).join("\n")}`
+          : "";
+      const text = `${header}\n\n\`\`\`text\n${result.preview.trimEnd()}\n\`\`\`\n\nNodes: ${JSON.stringify(result.nodeIds)}${groupsLine}${warningsLine}`;
       return {
         content: [{ type: "text", text }],
         structuredContent: result as unknown as Record<string, unknown>,
@@ -107,6 +111,11 @@ export function createServer(): McpServer {
     async (args) => {
       const result = await opInspectDiagram(args);
       const parts: string[] = [JSON.stringify(result.summary ?? { note: result.note }, null, 2)];
+      if (result.warnings && result.warnings.length > 0) {
+        parts.push(
+          `\nWarnings:\n${result.warnings.map((w) => `- [${w.code}] ${w.message}`).join("\n")}`
+        );
+      }
       if (result.preview !== undefined) {
         parts.push(`\nPreview:\n\`\`\`text\n${result.preview.trimEnd()}\n\`\`\``);
       }
@@ -158,7 +167,11 @@ export function createServer(): McpServer {
       const header = result.dryRun
         ? `Dry-run validated patch (not written): ${result.filePath}`
         : `Updated ${result.filePath}${result.opened ? " (opened in Monodraw)" : ""}`;
-      const text = `${header}\nChanges: ${JSON.stringify(result.changes)}\n\n\`\`\`text\n${result.preview.trimEnd()}\n\`\`\``;
+      const warningsLine =
+        result.warnings && result.warnings.length > 0
+          ? `\nWarnings:\n${result.warnings.map((w) => `- [${w.code}] ${w.message}`).join("\n")}`
+          : "";
+      const text = `${header}\nChanges: ${JSON.stringify(result.changes)}${warningsLine}\n\n\`\`\`text\n${result.preview.trimEnd()}\n\`\`\``;
       return {
         content: [{ type: "text", text }],
         structuredContent: result as unknown as Record<string, unknown>,

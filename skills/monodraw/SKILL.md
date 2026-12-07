@@ -32,14 +32,15 @@ Use `monodraw-mcp` to create and maintain **native Monodraw v5** diagrams (`.mon
 
 ### Layout & Hierarchy
 - Set `direction: "TB"` (top-to-bottom) for layered architectures and flowcharts, or `"LR"` (left-to-right) for pipelines and ER schemas.
-- Group related services in **`containers`** (supports nesting via `parent`). Containers auto-size around their children and keep header labels clear of incoming vertical edges.
+- Tune layout spacing and alignment with `spacingX` (default `6`), `spacingY` (default `4`), and `align` (`"start" | "center" | "end"`, default `"center"`).
+- Group related services in **`containers`** (supports nesting via `parent`). Containers auto-size around both auto-laid-out and explicitly-positioned children, and keep header labels clear of incoming vertical edges.
 - Use **`groups`** (`type_id: 3`) for logical selection groups in `Monodraw.app` (supports nesting via `parent` or `members`). Note: deleting a group removes its member shapes and their orphaned edges.
 - Keep labels concise (`\n` for 2–3 short lines). Avoid packing long prose inside boxes; attach floating `kind: "label"` nodes with `near` + `nearSide` for annotations.
 
 ### Shapes (`nodes[].kind`)
 | `kind` | Purpose | Key options |
 | --- | --- | --- |
-| `box` (default) | Services, tables, steps | `borderStyle`, `dashed`, `borderDash`, `borderChars`, `background`, `shadow` |
+| `box` (default) | Services, ER tables, UML classes, steps | `sections` (horizontal divider rows), `dividerChar`, `borderStyle`, `dashed`, `borderDash`, `borderChars`, `background`, `shadow` |
 | `diamond` | Decisions / branches | `radius` (auto-sized from text), `borderChars` (`top/bottom/left/right/ul/ur/ll/lr`) |
 | `ellipse` | Start/end states, actors, boundaries | `width`, `height`, `borderChar` |
 | `triangle` | Directional badges / accents (non-attachable) | `orientation` (`up`/`down`/`left`/`right`), `length` |
@@ -65,6 +66,6 @@ Use `monodraw-mcp` to create and maintain **native Monodraw v5** diagrams (`.mon
   - Edges: `startHeadChar` / `endHeadChar` (auto-enables an arrow head if none was specified; pass `""` in `updateEdges` to reset).
 
 ## Verification Checklist
-- Always read the returned preview from `monodraw_create_diagram` / `monodraw_update_diagram`.
-- Check for overlapping edge labels, clipped text, or awkward crossings; adjust `direction`, `fromSide`/`toSide`, `nearSide`, or explicit `waypoints` if needed.
-- On `updateNodes`, set `autoResize: true` (default) when growing text so boxes, diamonds, and ellipses expand automatically.
+- Always read the returned preview **and any `warnings`** (`overlap`, `clipped_text`, `header_overlap`, `out_of_bounds`) from `monodraw_create_diagram` / `monodraw_update_diagram` / `monodraw_inspect_diagram`.
+- Check for overlapping edge labels, clipped text, or awkward crossings; adjust `direction`, `spacingX`/`spacingY`, `align`, `fromSide`/`toSide`, `nearSide`, or explicit `waypoints` if needed.
+- On `updateNodes`, set `autoResize: true` (default) when growing text or updating `sections` so boxes, diamonds, and ellipses expand automatically.

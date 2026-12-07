@@ -1558,4 +1558,134 @@ describe("monodraw-mcp core & CLI oracle", () => {
     expect(afterRelayout.summary?.edges.find((e) => e.name === "AlphaToCheck")?.startHeadChar).toBeUndefined();
     expect(afterRelayout.summary?.edges.find((e) => e.name === "AlphaToCheck")?.endHeadChar).toBe(">");
   });
+
+  test("v2.2 sectioned ER/UML entity boxes, mixed auto-layout (spacing/align/container auto-wrap), and layout lint warnings", async () => {
+    const dir = await makeTempDir();
+    const erPath = path.join(dir, "er-sections.monojson");
+
+    // 1. Sectioned ER entity boxes with crow's-foot notation + custom spacing/align + pinned banner in LR mode
+    const created = await opCreateDiagram({
+      filePath: erPath,
+      unicode: true,
+      spec: {
+        canvasName: "ER Entities",
+        direction: "LR",
+        spacingX: 10,
+        spacingY: 3,
+        align: "center",
+        groups: [],
+        containers: [],
+        nodes: [
+          {
+            id: "users",
+            name: "Users",
+            kind: "box",
+            borderStyle: "double",
+            sections: [["Users"], ["PK id: uuid", "   email: text", "   role: text"]],
+          },
+          {
+            id: "orders",
+            name: "Orders",
+            text: "Orders",
+            kind: "box",
+            sections: [
+              ["PK id: uuid", "FK user_id: uuid"],
+              ["+ total(): Money"],
+            ],
+          },
+        ],
+        edges: [
+          {
+            id: "e_uo",
+            from: "users",
+            to: "orders",
+            fromSide: "right",
+            toSide: "left",
+            startHead: "er-one-only",
+            endHead: "er-zero-or-many",
+            headNotation: "diagonal",
+            bidirectional: "none",
+          },
+        ],
+      },
+    });
+
+    expect(created.written).toBe(true);
+    expect(created.warnings).toBeUndefined();
+    expect(created.preview).toContain("Users");
+    expect(created.preview).toContain("═══");
+    expect(created.preview).toContain("PK id: uuid");
+    expect(created.preview).toContain("Orders");
+    expect(created.preview).toContain("───");
+    expect(created.preview).toContain("+ total(): Money");
+
+    // Update sections via patch + relayout preserves exact width & zero warnings
+    const updated = await opUpdateDiagram({
+      filePath: erPath,
+      unicode: true,
+      patch: {
+        relayout: true,
+        direction: "LR",
+        spacingX: 8,
+        updateNodes: [
+          {
+            target: "Users",
+            sections: [["Users"], ["PK id: uuid", "   email: text", "   active: bool"]],
+          },
+        ],
+      },
+    });
+    expect(updated.written).toBe(true);
+    expect(updated.warnings).toBeUndefined();
+    expect(updated.preview).toContain("active: bool");
+
+    // 2. Container auto-wrapping explicitly-positioned children (no overlap, no warnings)
+    const wrapPath = path.join(dir, "container-wrap.monojson");
+    const wrapped = await opCreateDiagram({
+      filePath: wrapPath,
+      unicode: true,
+      spec: {
+        canvasName: "Wrap Explicit",
+        direction: "LR",
+        groups: [],
+        containers: [{ id: "c_wrap", label: "WRAPPED ZONE", paddingX: 2, paddingY: 1 }],
+        nodes: [
+          { id: "n1", text: "First", container: "c_wrap", x: 10, y: 8 },
+          { id: "n2", text: "Second", container: "c_wrap", x: 28, y: 8 },
+        ],
+        edges: [{ from: "n1", to: "n2", fromSide: "right", toSide: "left", bidirectional: "none" }],
+      },
+    });
+    expect(wrapped.written).toBe(true);
+    expect(wrapped.warnings).toBeUndefined();
+    const wrapSummary = (await opInspectDiagram({ filePath: wrapPath })).summary!;
+    const cWrap = wrapSummary.containers[0]!;
+    const n1 = wrapSummary.nodes.find((n) => n.name === "n1")!;
+    const n2 = wrapSummary.nodes.find((n) => n.name === "n2")!;
+    expect(cWrap.x).toBeLessThanOrEqual(n1.x - 3);
+    expect(cWrap.y).toBeLessThanOrEqual(n1.y - 4);
+    expect(cWrap.x + cWrap.width).toBeGreaterThanOrEqual(n2.x + n2.width + 3);
+    expect(cWrap.y + cWrap.height).toBeGreaterThanOrEqual(n2.y + n2.height + 2);
+
+    // 3. Layout lint detects overlapping boxes and clipped text
+    const badPath = path.join(dir, "lint-bad.monojson");
+    const bad = await opCreateDiagram({
+      filePath: badPath,
+      dryRun: true,
+      spec: {
+        canvasName: "Lint Test",
+        direction: "LR",
+        groups: [],
+        containers: [],
+        nodes: [
+          { id: "a", name: "BoxA", text: "Overlap A", x: 5, y: 5, width: 15, height: 3 },
+          { id: "b", name: "BoxB", text: "Overlap B", x: 10, y: 5, width: 15, height: 3 },
+          { id: "c", name: "Tiny", text: "WayTooLongForBox", x: 35, y: 5, width: 6, height: 3 },
+        ],
+        edges: [],
+      },
+    });
+    expect(bad.warnings?.some((w) => w.code === "overlap")).toBe(true);
+    expect(bad.warnings?.some((w) => w.code === "clipped_text")).toBe(true);
+  });
 });

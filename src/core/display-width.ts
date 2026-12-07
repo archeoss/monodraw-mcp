@@ -1,4 +1,4 @@
-import type { TriangleOrientationName } from "../schema/monojson.js";
+import type { BorderStyleName, TriangleOrientationName } from "../schema/monojson.js";
 
 /**
  * Monospace terminal/Monodraw cell width measurement for UTF-8 strings
@@ -77,19 +77,104 @@ export function measureTextBlock(text: string): TextBlockMetrics {
   };
 }
 
+const DIVIDER_LINE_RE = /^[-─━═]{3,}$/;
+
+/**
+ * Format a multi-section box (ER entity / UML class) with centered header (section 0),
+ * left-padded body lines, and full-width horizontal divider rules between sections.
+ */
+export function formatSectionedBox(params: {
+  readonly text?: string;
+  readonly sections: readonly (readonly string[])[];
+  readonly borderStyle?: BorderStyleName;
+  readonly explicitWidth?: number;
+  readonly dividerChar?: string;
+}): { readonly text: string; readonly width: number; readonly height: number } {
+  const allSections: Array<readonly string[]> = [];
+  if (params.text && params.text.length > 0) {
+    allSections.push(params.text.split("\n"));
+  }
+  for (const sec of params.sections) {
+    if (sec.length > 0) allSections.push(sec);
+  }
+  if (allSections.length === 0) {
+    return { text: "", width: 5, height: 3 };
+  }
+
+  let maxLineW = 0;
+  for (const sec of allSections) {
+    for (const line of sec) {
+      const w = displayWidth(line);
+      if (w > maxLineW) maxLineW = w;
+    }
+  }
+
+  let innerWidth: number;
+  if (params.explicitWidth !== undefined) {
+    innerWidth = Math.max(3, params.explicitWidth - 2);
+  } else {
+    innerWidth = Math.max(5, maxLineW + 2);
+    // Prefer odd total width (innerWidth + 2) so top/bottom anchors sit cleanly on a single column.
+    if ((innerWidth + 2) % 2 === 0) {
+      innerWidth += 1;
+    }
+  }
+
+  const divChar =
+    params.dividerChar && params.dividerChar.length > 0
+      ? params.dividerChar
+      : params.borderStyle === "double"
+        ? "═"
+        : params.borderStyle === "single-heavy"
+          ? "━"
+          : "─";
+  const divUnitW = Math.max(1, displayWidth(divChar));
+  const divider = divChar.repeat(Math.max(1, Math.floor(innerWidth / divUnitW)));
+
+  const outLines: string[] = [];
+  allSections.forEach((sec, secIdx) => {
+    if (secIdx > 0) outLines.push(divider);
+    for (const line of sec) {
+      const w = displayWidth(line);
+      if (secIdx === 0) {
+        const padLeft = Math.max(0, Math.floor((innerWidth - w) / 2));
+        outLines.push(`${" ".repeat(padLeft)}${line}`);
+      } else {
+        outLines.push(w + 1 <= innerWidth ? ` ${line}` : line);
+      }
+    }
+  });
+
+  return {
+    text: outLines.join("\n"),
+    width: innerWidth + 2,
+    height: Math.max(3, outLines.length + 2),
+  };
+}
+
 /**
  * Compute natural Monodraw frame_size (width, height) for a text box or floating label.
  * Bordered boxes need +2 for left/right borders +2 for comfortable inner margin (odd widths center arrows well).
+ * Pre-formatted sectioned boxes with wall-to-wall divider rows preserve their exact inner width.
  */
 export function computeNaturalRectSize(
   text: string,
   bordered: boolean
 ): { readonly width: number; readonly height: number } {
-  const { maxWidth, lineCount } = measureTextBlock(text);
+  const { lines, maxWidth, lineCount } = measureTextBlock(text);
   if (!bordered) {
     return {
       width: Math.max(3, maxWidth + 2),
       height: Math.max(1, lineCount),
+    };
+  }
+  const hasFullWidthDivider = lines.some(
+    (l) => DIVIDER_LINE_RE.test(l) && displayWidth(l) === maxWidth
+  );
+  if (hasFullWidthDivider) {
+    return {
+      width: Math.max(5, maxWidth + 2),
+      height: Math.max(3, lineCount + 2),
     };
   }
   const minInnerW = Math.max(3, maxWidth + 2);

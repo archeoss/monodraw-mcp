@@ -17,7 +17,16 @@ import {
 export const SideSchema = z.enum(["top", "bottom", "left", "right"]);
 export const SideOrAutoSchema = z.enum(["top", "bottom", "left", "right", "auto"]);
 export const DirectionSchema = z.enum(["TB", "LR"]);
+export const LayoutAlignSchema = z.enum(["start", "center", "end"]);
+export type LayoutAlign = z.infer<typeof LayoutAlignSchema>;
 export const BidirectionalModeSchema = z.enum(["none", "double-arrow", "parallel"]);
+
+export const NodeSectionsSchema = z
+  .array(z.array(z.string()).min(1))
+  .min(1)
+  .describe(
+    "Structured horizontal sections separated by divider rules (great for ER tables and UML classes, e.g. [[\"Users\"], [\"PK id: uuid\", \"   email: text\"]])"
+  );
 
 export const BorderStyleSchema = z.enum(BORDER_STYLE_NAMES);
 export const BackgroundTypeSchema = z.enum(BACKGROUND_TYPE_NAMES);
@@ -159,7 +168,13 @@ export const NodeSpecSchema = z.strictObject({
   text: z
     .string()
     .default("")
-    .describe("Node text (supports \\n for multiline and Unicode/Cyrillic; optional for triangles)"),
+    .describe("Node text (supports \\n for multiline and Unicode/Cyrillic; optional for triangles or when sections is set)"),
+  sections: NodeSectionsSchema.optional(),
+  dividerChar: z
+    .string()
+    .max(2)
+    .optional()
+    .describe("Optional divider glyph between sections (defaults to '─', '━' for heavy, or '═' for double border)"),
   name: z
     .string()
     .min(1)
@@ -285,6 +300,23 @@ export const DiagramSpecSchema = z.strictObject({
   direction: DirectionSchema.default("TB").describe(
     "Primary flow direction: 'TB' (top-to-bottom) or 'LR' (left-to-right)"
   ),
+  spacingX: z
+    .number()
+    .int()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe("Horizontal gutter between laid-out shapes in columns (default 6)"),
+  spacingY: z
+    .number()
+    .int()
+    .min(1)
+    .max(30)
+    .optional()
+    .describe("Vertical gutter between laid-out shapes in rows (default 4)"),
+  align: LayoutAlignSchema.optional().describe(
+    "Cross-axis alignment within auto-layout layers: 'start', 'center' (default), or 'end'"
+  ),
   groups: z
     .array(GroupSpecSchema)
     .default([])
@@ -306,6 +338,12 @@ export type Direction = z.infer<typeof DirectionSchema>;
 export const UpdateNodePatchSchema = z.strictObject({
   target: z.string().min(1).describe("Target shape object_id (UUID) or unique exact name"),
   text: z.string().optional().describe("Replacement text content"),
+  sections: NodeSectionsSchema.optional(),
+  dividerChar: z
+    .string()
+    .max(2)
+    .optional()
+    .describe("Optional divider glyph between sections when updating sections"),
   name: z.string().min(1).optional().describe("Replacement Monodraw layer name"),
   x: z.number().int().optional().describe("Explicit new top-left column"),
   y: z.number().int().optional().describe("Explicit new top-left row"),
@@ -367,6 +405,9 @@ export const DiagramPatchSchema = z.strictObject({
     .default(false)
     .describe("When false (default), preserve untouched coordinates. Set true to re-run full grid layout."),
   direction: DirectionSchema.optional().describe("Layout direction used only when relayout=true"),
+  spacingX: z.number().int().min(1).max(40).optional().describe("Horizontal gutter used when relayout=true"),
+  spacingY: z.number().int().min(1).max(30).optional().describe("Vertical gutter used when relayout=true"),
+  align: LayoutAlignSchema.optional().describe("Cross-axis alignment used when relayout=true"),
   updateNodes: z.array(UpdateNodePatchSchema).default([]).describe("Modify existing shapes/containers/labels"),
   updateEdges: z.array(UpdateEdgePatchSchema).default([]).describe("Modify existing lines"),
   addGroups: z.array(GroupSpecSchema).default([]).describe("Add new native Monodraw groups"),

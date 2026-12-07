@@ -24,9 +24,9 @@ bun /path/to/monodraw-mcp/dist/mcp.js
 ```
 
 Exposed tools:
-- `monodraw_create_diagram` — create a `.monojson` or `.monopic` from a semantic spec (nested containers, boxes, diamonds, ellipses, triangles, FIGlet banners, floating labels, native groups, border/line styles & dashes, custom border/head glyphs, hex colors, drop shadows, backgrounds, rich arrowheads & ER crow's-foot notation, parallel bidirectional pairs, and live `type_id: 24` T-junctions), CLI-verified atomically with inline ASCII/Unicode preview.
-- `monodraw_inspect_diagram` — semantically parse `.monojson` and v5 `.monopic` into groups, containers, shapes (`object_id`, `name`, `kind`, `text`, styles, colors, custom glyphs, bounds), edges, and unknown preserved object count.
-- `monodraw_update_diagram` — conservative patch on `.monojson` or `.monopic` (`relayout=false` default preserves manual coordinates and unknown Monodraw objects verbatim) supporting v2/v2.1 shapes, styles, colors, custom glyphs, groups, and live T-junctions, with atomic CLI validation.
+- `monodraw_create_diagram` — create a `.monojson` or `.monopic` from a semantic spec (nested containers that auto-wrap explicit or auto-laid-out children, configurable `spacingX`/`spacingY`/`align`, sectioned ER/UML entity boxes, boxes, diamonds, ellipses, triangles, FIGlet banners, floating labels, native groups, border/line styles & dashes, custom border/head glyphs, hex colors, drop shadows, backgrounds, rich arrowheads & ER crow's-foot notation, parallel bidirectional pairs, and live `type_id: 24` T-junctions), CLI-verified atomically with layout lint warnings and inline ASCII/Unicode preview.
+- `monodraw_inspect_diagram` — semantically parse `.monojson` and v5 `.monopic` into groups, containers, shapes (`object_id`, `name`, `kind`, `text`, styles, colors, custom glyphs, bounds), edges, unknown preserved object count, and layout lint warnings.
+- `monodraw_update_diagram` — conservative patch on `.monojson` or `.monopic` (`relayout=false` default preserves manual coordinates and unknown Monodraw objects verbatim) supporting v2/v2.2 shapes, entity sections, styles, colors, custom glyphs, groups, and live T-junctions, with atomic CLI validation and layout lint warnings.
 - `monodraw_render_diagram` — render `.monojson` / `.monopic` via `/usr/local/bin/monodraw`.
 - `monodraw_open_diagram` — open `.monojson` / `.monopic` in `Monodraw.app`.
 - `monodraw_list_diagrams` — discover `.monojson` / `.monopic` files in a workspace.
