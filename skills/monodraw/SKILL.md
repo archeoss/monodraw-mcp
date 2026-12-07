@@ -12,6 +12,11 @@ Use `monodraw-mcp` to create and maintain **native Monodraw v5** diagrams (`.mon
 - **`.monojson` (recommended for repos & git diffs):** pretty-printed JSON, diffable in code review, directly editable in `Monodraw.app`.
 - **`.monopic`:** Monodraw's default binary format (`\xffMONOPIC\x01` + gzipped `.monojson`). Supported natively by all `monodraw_*` tools (`create`, `inspect`, `update`, `render`, `open`, `list`).
 
+## When to Use Inline Code-Comment Diagrams
+
+- Keep diagrams out of routine code edits to avoid comment rot and noisy diffs; prefer saving persistent architecture/ER diagrams under `docs/` as `.monojson`.
+- When **documenting or explaining** non-obvious **state machines, wire/binary protocols, or lock/pipeline flows** in module doc comments—or when asked for an inline diagram—render with `monodraw_create_diagram` (`dryRun: true`, `unicode: false` for pure 7-bit ASCII or `unicode: true` when box-drawing is acceptable) and paste the verified output rather than hand-drawing ASCII boxes.
+
 ## Core Workflow
 
 1. **Create new diagrams** with `monodraw_create_diagram`:
