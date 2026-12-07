@@ -1,0 +1,1177 @@
+{
+  "header": {
+    "v": 5
+  },
+  "object_list": [
+    {
+      "canvas_refs": [
+        "DF273D15-DA52-4E6F-9F78-3F7563258F21"
+      ],
+      "object_id": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "shape_seq_numbers": {
+        "1": 1,
+        "2": 11,
+        "4": 7,
+        "6": 1
+      },
+      "type_id": 0
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "37AF8C0C-9873-41E7-A659-ADEECB4BF427",
+      "point": "2,1",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "0CBB8F66-3EBF-48BB-949B-73FE51F31B9F",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "82FB89E6-50C8-43C8-A08D-155CB437A12C",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "4D5E2C63-9C6C-4BEE-BE21-9DC8E68EAF85",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D50A8070-EA9E-467D-802B-77B858202EB4",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "073B01FA-FE70-4293-8304-A6395AB6D2B7",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D52F38A9-87E6-431D-8404-666D4B044888",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "8819536C-F6EF-4908-BB0E-2AA2C8065C38",
+      "text": "ENTRYPOINTS",
+      "type_id": 27,
+      "position": 0,
+      "color": 4294491448
+    },
+    {
+      "border_tixels": "073B01FA-FE70-4293-8304-A6395AB6D2B7",
+      "content_tixels": "D52F38A9-87E6-431D-8404-666D4B044888",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "37AF8C0C-9873-41E7-A659-ADEECB4BF427",
+      "frame_size": "29,22",
+      "model_text": "8819536C-F6EF-4908-BB0E-2AA2C8065C38",
+      "name": "ENTRYPOINTS",
+      "object_id": "DD6AA4EF-F03C-44DD-9B3C-8C1F542CB6AB",
+      "position_refs": [
+        "37AF8C0C-9873-41E7-A659-ADEECB4BF427",
+        "0CBB8F66-3EBF-48BB-949B-73FE51F31B9F",
+        "82FB89E6-50C8-43C8-A08D-155CB437A12C",
+        "4D5E2C63-9C6C-4BEE-BE21-9DC8E68EAF85",
+        "D50A8070-EA9E-467D-802B-77B858202EB4"
+      ],
+      "type_id": 20,
+      "border_tixel_tl": "╭",
+      "border_tixel_tr": "╮",
+      "border_tixel_bl": "╰",
+      "border_tixel_br": "╯",
+      "border_tixel_ts": "─",
+      "border_tixel_bs": "─",
+      "border_tixel_ls": "│",
+      "border_tixel_rs": "│",
+      "mps_border_color": 4294491448,
+      "shadow_enabled": true,
+      "shadow_intensity": 1,
+      "shadow_offset": "1,1"
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "1B6AEDC5-76F1-4EE6-A82D-DA9CA2C5879A",
+      "point": "37,1",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "31B46801-97B3-4689-9B78-84E78CF95BD1",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6A694A48-51A4-4EF1-866B-794770EBA766",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D08692D2-A381-47C3-8A15-6A6824D7CA32",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "87F63A5E-6A59-45A2-804B-FDEDE4136608",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3AD5EBAE-8601-4E1A-BDE2-FBC977A45CE4",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "8B683F8C-269C-488B-9580-B7E368AB7894",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "E2322FF2-0BE5-43A5-94EC-58E27F9749DB",
+      "text": "CORE ENGINE (src/core/)",
+      "type_id": 27,
+      "position": 0,
+      "color": 4294399400
+    },
+    {
+      "border_tixels": "3AD5EBAE-8601-4E1A-BDE2-FBC977A45CE4",
+      "content_tixels": "8B683F8C-269C-488B-9580-B7E368AB7894",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "1B6AEDC5-76F1-4EE6-A82D-DA9CA2C5879A",
+      "frame_size": "66,22",
+      "model_text": "E2322FF2-0BE5-43A5-94EC-58E27F9749DB",
+      "name": "CORE ENGINE (src/core/)",
+      "object_id": "76F71D98-27BC-40B9-9002-0AAFAF264FF5",
+      "position_refs": [
+        "1B6AEDC5-76F1-4EE6-A82D-DA9CA2C5879A",
+        "31B46801-97B3-4689-9B78-84E78CF95BD1",
+        "6A694A48-51A4-4EF1-866B-794770EBA766",
+        "D08692D2-A381-47C3-8A15-6A6824D7CA32",
+        "87F63A5E-6A59-45A2-804B-FDEDE4136608"
+      ],
+      "type_id": 20,
+      "rectangular_border": 6,
+      "mps_border_color": 4294399400,
+      "shadow_enabled": true,
+      "shadow_intensity": 1,
+      "shadow_offset": "1,1"
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "8AA1EBE6-FDEF-41FC-8240-DF90FB48021B",
+      "point": "109,1",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "0A405797-B9EB-479C-A993-34424EC1C8EE",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "DF3F630E-B591-4FA6-80ED-7AB46EB687ED",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "23A446AB-AC64-4F3C-8C39-29BD12D69E40",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "22F32B84-97C1-404B-8E22-B910203EC9DC",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "2BAF72E9-454E-4926-AFF9-EDDB0ED3CD54",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "85BCF933-2295-418E-9C16-10CA6C090562",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "50CC8D6A-225A-4642-B2CE-D745A12CFAEE",
+      "text": "ORACLE & FILES",
+      "type_id": 27,
+      "position": 0,
+      "color": 4284400930
+    },
+    {
+      "border_tixels": "2BAF72E9-454E-4926-AFF9-EDDB0ED3CD54",
+      "content_tixels": "85BCF933-2295-418E-9C16-10CA6C090562",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "8AA1EBE6-FDEF-41FC-8240-DF90FB48021B",
+      "frame_size": "58,22",
+      "model_text": "50CC8D6A-225A-4642-B2CE-D745A12CFAEE",
+      "name": "ORACLE & FILES",
+      "object_id": "F737EA5C-0F98-4A1F-91BC-D41E162C692B",
+      "position_refs": [
+        "8AA1EBE6-FDEF-41FC-8240-DF90FB48021B",
+        "0A405797-B9EB-479C-A993-34424EC1C8EE",
+        "DF3F630E-B591-4FA6-80ED-7AB46EB687ED",
+        "23A446AB-AC64-4F3C-8C39-29BD12D69E40",
+        "22F32B84-97C1-404B-8E22-B910203EC9DC"
+      ],
+      "type_id": 20,
+      "rectangular_border": 5,
+      "mps_border_color": 4284400930,
+      "shadow_enabled": true,
+      "shadow_intensity": 1,
+      "shadow_offset": "1,1"
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "4A3EEE50-E888-4577-B71B-B6B6EB6A6E9A",
+      "point": "5,5",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A4A0DD09-C8B7-4145-972E-CF29CFE3A387",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A8099164-BB9A-4639-93A7-28569DCACF8C",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3D14CA49-EE5C-40DC-892D-E3C7A978DEA3",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A0326AAF-7B55-4D0F-9700-39E62BA2B926",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3114A923-15CE-42B9-A481-F7D0FA5DF68C",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "36D15E6A-A675-4358-8618-C73F661671DA",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6241F920-F21F-4BC4-AA88-F90C426E4183",
+      "text": "     src/mcp.ts\n─────────────────────\n stdio MCP v2.2\n 6 tools + warnings",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "3114A923-15CE-42B9-A481-F7D0FA5DF68C",
+      "content_tixels": "36D15E6A-A675-4358-8618-C73F661671DA",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "4A3EEE50-E888-4577-B71B-B6B6EB6A6E9A",
+      "frame_size": "23,6",
+      "model_text": "6241F920-F21F-4BC4-AA88-F90C426E4183",
+      "name": "mcp",
+      "object_id": "859A2E47-E8A7-4A1D-B67C-C252631BE052",
+      "position_refs": [
+        "4A3EEE50-E888-4577-B71B-B6B6EB6A6E9A",
+        "A4A0DD09-C8B7-4145-972E-CF29CFE3A387",
+        "A8099164-BB9A-4639-93A7-28569DCACF8C",
+        "3D14CA49-EE5C-40DC-892D-E3C7A978DEA3",
+        "A0326AAF-7B55-4D0F-9700-39E62BA2B926"
+      ],
+      "type_id": 20,
+      "mps_border_color": 4294491448
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "9B893A8B-8A32-4A15-BAFB-B5C61EF0CF7C",
+      "point": "6,14",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "48933872-FAFC-41F3-99A3-5324F819C83B",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "9F8929F6-4F67-490B-AF67-E0D191CAF723",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "92393722-9FFC-4787-8E5E-9B6EE4A83AF4",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "DBF2ED37-5850-4363-9FB2-BFEADE13E5BA",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "86E47384-8941-471F-95B0-7320DC7D7B03",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A98B3523-627B-4139-B856-77EA738A5BD4",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "F3821CE6-EC78-46D5-8063-7AF5D8EF011E",
+      "text": "    src/cli.ts\n───────────────────\n monodraw-cli\n create / inspect\n update / render",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "86E47384-8941-471F-95B0-7320DC7D7B03",
+      "content_tixels": "A98B3523-627B-4139-B856-77EA738A5BD4",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "9B893A8B-8A32-4A15-BAFB-B5C61EF0CF7C",
+      "frame_size": "21,7",
+      "model_text": "F3821CE6-EC78-46D5-8063-7AF5D8EF011E",
+      "name": "cli",
+      "object_id": "B0142EF1-7BB8-4C6C-ABCB-2501C6A3858F",
+      "position_refs": [
+        "9B893A8B-8A32-4A15-BAFB-B5C61EF0CF7C",
+        "48933872-FAFC-41F3-99A3-5324F819C83B",
+        "9F8929F6-4F67-490B-AF67-E0D191CAF723",
+        "92393722-9FFC-4787-8E5E-9B6EE4A83AF4",
+        "DBF2ED37-5850-4363-9FB2-BFEADE13E5BA"
+      ],
+      "type_id": 20,
+      "mps_border_color": 4293502222
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "767B9613-0226-4E66-B2E0-022075F34ACD",
+      "point": "40,9",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "DC89B0C2-59F3-475F-9D25-60E38F4F0FB8",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "E5429FB2-4E82-4D79-A54E-A722D9404B49",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "13BDDA9A-FB65-4F0D-92E2-127218EDE58C",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D981BA73-DFE0-4D8E-B155-2EEB18F89EC7",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "10578B0A-74C9-46C9-B256-765D7D2AD96A",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "712F86D8-EFCA-4DB2-AA27-D0A2099BB95E",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "CDBE05EE-4AC3-4070-BD20-497F28BD6491",
+      "text": "     operations.ts\n───────────────────────\n opCreate / opUpdate\n opInspect / opRender\n Zod spec validation",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "10578B0A-74C9-46C9-B256-765D7D2AD96A",
+      "content_tixels": "712F86D8-EFCA-4DB2-AA27-D0A2099BB95E",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "767B9613-0226-4E66-B2E0-022075F34ACD",
+      "frame_size": "25,7",
+      "model_text": "CDBE05EE-4AC3-4070-BD20-497F28BD6491",
+      "name": "ops",
+      "object_id": "34C805BB-6686-4A37-AB59-9110BD7710C1",
+      "position_refs": [
+        "767B9613-0226-4E66-B2E0-022075F34ACD",
+        "DC89B0C2-59F3-475F-9D25-60E38F4F0FB8",
+        "E5429FB2-4E82-4D79-A54E-A722D9404B49",
+        "13BDDA9A-FB65-4F0D-92E2-127218EDE58C",
+        "D981BA73-DFE0-4D8E-B155-2EEB18F89EC7"
+      ],
+      "type_id": 20,
+      "mps_border_color": 4294739136
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "82EC510C-746B-4AAF-BE3F-5AB69EF1EE25",
+      "point": "71,5",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6CE13780-8327-435C-BE19-CCA4E63DFA6F",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "C496E754-4A84-4E72-9A20-4931385EB1A8",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6E85C318-BCA2-4562-89EC-BCD36A9F92EE",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "FA4ABFBF-8C00-4286-8F03-D8E495ED99CE",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "809E2FE9-D8FC-47B6-BD55-E57FBEBE5106",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "5FF6C156-94E8-4BAF-B32A-D60CE8B59C23",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "394FFF5A-CC29-4AE9-B5AC-1F42D3C336CE",
+      "text": " patcher + layout + router\n━━━━━━━━━━━━━━━━━━━━━━━━━━━\n Sugiyama + auto-wrap\n ER sections & glyphs\n conservative patching",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "809E2FE9-D8FC-47B6-BD55-E57FBEBE5106",
+      "content_tixels": "5FF6C156-94E8-4BAF-B32A-D60CE8B59C23",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "82EC510C-746B-4AAF-BE3F-5AB69EF1EE25",
+      "frame_size": "29,7",
+      "model_text": "394FFF5A-CC29-4AE9-B5AC-1F42D3C336CE",
+      "name": "engine",
+      "object_id": "D302ACB1-94F1-4D24-90FD-5FF55D7F7C00",
+      "position_refs": [
+        "82EC510C-746B-4AAF-BE3F-5AB69EF1EE25",
+        "6CE13780-8327-435C-BE19-CCA4E63DFA6F",
+        "C496E754-4A84-4E72-9A20-4931385EB1A8",
+        "6E85C318-BCA2-4562-89EC-BCD36A9F92EE",
+        "FA4ABFBF-8C00-4286-8F03-D8E495ED99CE"
+      ],
+      "type_id": 20,
+      "rectangular_border": 5,
+      "mps_border_color": 4294399400
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "89200018-3B4A-4A77-AD73-69974CDF0D00",
+      "point": "75,15",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A715A9A8-3201-41AD-A8ED-201D53858042",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "936AE56C-E713-4119-8317-7864117B9D66",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "098921D1-F7DE-4290-A0B9-491B4BE5857E",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3FCDF022-0575-4A41-8918-941B12D0DB35",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A3544E09-2EF6-443D-9790-66A9D66F0098",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "8FBC10CB-81A7-4500-A59D-31981B79E632",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "21CB00C3-86DD-494C-895F-EBA0C20315C0",
+      "text": "      lint.ts\n───────────────────\n overlap / clipped\n header / bounds",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "A3544E09-2EF6-443D-9790-66A9D66F0098",
+      "content_tixels": "8FBC10CB-81A7-4500-A59D-31981B79E632",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "89200018-3B4A-4A77-AD73-69974CDF0D00",
+      "frame_size": "21,6",
+      "model_text": "21CB00C3-86DD-494C-895F-EBA0C20315C0",
+      "name": "lint",
+      "object_id": "1F48F42D-B74A-4B49-97A6-2CABCB69D4D8",
+      "position_refs": [
+        "89200018-3B4A-4A77-AD73-69974CDF0D00",
+        "A715A9A8-3201-41AD-A8ED-201D53858042",
+        "936AE56C-E713-4119-8317-7864117B9D66",
+        "098921D1-F7DE-4290-A0B9-491B4BE5857E",
+        "3FCDF022-0575-4A41-8918-941B12D0DB35"
+      ],
+      "type_id": 20,
+      "rectangular_border": 7,
+      "border_dash": true,
+      "border_dash_enabled": {
+        "p": 2,
+        "u": 1,
+        "o": 0
+      },
+      "mps_border_color": 4278951669
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3C45B224-E96F-4EB6-B8B9-B422E48A9FD4",
+      "point": "112,9",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6375ED72-4D0F-4375-87FF-7F1B0484E0AC",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7E13202B-7119-43C4-95D5-25A2FF314C1B",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "278D1A32-6A08-4D61-8714-1275A2FD025C",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "741CB704-99B4-4AE5-A76C-4EE145A4B107",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7620B737-6E23-4CF9-93B8-02D206656722",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "630B7FB3-411F-4107-ADE5-C711D6EDC90E",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "73D78DD5-BA90-40DC-BDA1-FC62DC3846EA",
+      "text": "      renderer.ts\n───────────────────────\n advisory lockfile\n atomic tmp -> rename\n monopic gzip codec",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "7620B737-6E23-4CF9-93B8-02D206656722",
+      "content_tixels": "630B7FB3-411F-4107-ADE5-C711D6EDC90E",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "3C45B224-E96F-4EB6-B8B9-B422E48A9FD4",
+      "frame_size": "25,7",
+      "model_text": "73D78DD5-BA90-40DC-BDA1-FC62DC3846EA",
+      "name": "renderer",
+      "object_id": "B6AA92B6-A617-4BD6-AA2A-197A954FF5DA",
+      "position_refs": [
+        "3C45B224-E96F-4EB6-B8B9-B422E48A9FD4",
+        "6375ED72-4D0F-4375-87FF-7F1B0484E0AC",
+        "7E13202B-7119-43C4-95D5-25A2FF314C1B",
+        "278D1A32-6A08-4D61-8714-1275A2FD025C",
+        "741CB704-99B4-4AE5-A76C-4EE145A4B107"
+      ],
+      "type_id": 20,
+      "mps_border_color": 4288271156
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "FB640DFB-CD7D-4AA9-83A1-490E69431495",
+      "point": "143,5",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "AABF56C4-E986-4196-A70D-FC29F13C7C39",
+      "rect_position": 5,
+      "position_flags": 1,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "167AFD23-928A-4558-A02F-BF6C6FF9B5A4",
+      "rect_position": 12,
+      "position_flags": 1,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "8E9F41EF-D2B7-4CA2-BB54-AC1C554B69E1",
+      "rect_position": 15,
+      "position_flags": 1,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "58DFF551-94EB-45AB-AAEA-7A5789BD49AF",
+      "rect_position": 16,
+      "position_flags": 1,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6228CB1E-3080-4DB9-9F9E-1FF8A9BBEAC8",
+      "rect_position": 19,
+      "position_flags": 1,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6F30AF9C-A368-415C-ADA4-F3CF4EE27DC6",
+      "type_id": 27,
+      "enabled": false,
+      "text": ""
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "EA286D07-B484-4225-AB2B-248BDF7D3359",
+      "type_id": 28,
+      "shape_type": 12,
+      "name": "oracle",
+      "origin": "0,0",
+      "frame_anchor_ref": "FB640DFB-CD7D-4AA9-83A1-490E69431495",
+      "frame_corner": 1,
+      "frame_offset": "0,0",
+      "frame_size": "21,7",
+      "model_text_ref": "6F30AF9C-A368-415C-ADA4-F3CF4EE27DC6",
+      "text_container_control": 0.5,
+      "rectangular_border_enabled": true,
+      "background_enabled": true,
+      "background_type": 2,
+      "mps_border_color": 4284400930,
+      "position_refs": [
+        "FB640DFB-CD7D-4AA9-83A1-490E69431495",
+        "AABF56C4-E986-4196-A70D-FC29F13C7C39",
+        "167AFD23-928A-4558-A02F-BF6C6FF9B5A4",
+        "8E9F41EF-D2B7-4CA2-BB54-AC1C554B69E1",
+        "58DFF551-94EB-45AB-AAEA-7A5789BD49AF",
+        "6228CB1E-3080-4DB9-9F9E-1FF8A9BBEAC8"
+      ],
+      "subshape_refs": []
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "1DAE8DCC-6134-4A5B-B48C-D9F965FE447E",
+      "type_id": 18,
+      "tixels": {}
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6ABB3762-2FF8-4DF5-AC91-4DABF3DAF019",
+      "type_id": 18,
+      "tixels": {}
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7FC5CE5D-E4A2-4E96-B2B7-10E2BA378871",
+      "type_id": 27,
+      "enabled": true,
+      "text": "monodraw CLI\n(v5 Oracle)",
+      "alignment": 1,
+      "position": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "BF91A0C9-5783-41DB-AE5A-8EE8A23E37E8",
+      "type_id": 20,
+      "shape_type": 4,
+      "name": "oracle Label",
+      "origin": "0,0",
+      "frame_anchor_ref": "AABF56C4-E986-4196-A70D-FC29F13C7C39",
+      "frame_corner": 5,
+      "frame_offset": "0,0",
+      "frame_size": "12,2",
+      "content_tixels": "1DAE8DCC-6134-4A5B-B48C-D9F965FE447E",
+      "border_tixels": "6ABB3762-2FF8-4DF5-AC91-4DABF3DAF019",
+      "model_text": "7FC5CE5D-E4A2-4E96-B2B7-10E2BA378871",
+      "rectangular_border_enabled": false,
+      "background_enabled": false,
+      "position_refs": [],
+      "subshape_refs": []
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D35460D0-7AF7-4317-872A-A33B462DF446",
+      "point": "143,15",
+      "type_id": 11
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "17BA80F1-FD7D-448B-960B-99EF215175DC",
+      "rect_position": 12,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "6CC3F528-C0FA-4D5A-91F8-7386BFAAEA4D",
+      "rect_position": 15,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "F2657545-341F-46D6-A5B3-141EBE17070A",
+      "rect_position": 16,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "3BEA7B9E-C98E-429D-A997-FA37D78C0F07",
+      "rect_position": 19,
+      "type_id": 12
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D8622B5C-A0CD-46C9-86E9-799352610392",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7DC03872-81D5-4721-A8FF-8562B30131B4",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D073711F-A6A5-4E5A-9336-5902937DA348",
+      "text": "  Native v5 Files\n═══════════════════\n .monojson (JSON)\n .monopic (gzip)",
+      "type_id": 27,
+      "alignment": 0
+    },
+    {
+      "border_tixels": "D8622B5C-A0CD-46C9-86E9-799352610392",
+      "content_tixels": "7DC03872-81D5-4721-A8FF-8562B30131B4",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "frame_anchor_ref": "D35460D0-7AF7-4317-872A-A33B462DF446",
+      "frame_size": "21,6",
+      "model_text": "D073711F-A6A5-4E5A-9336-5902937DA348",
+      "name": "files",
+      "object_id": "C3617BB0-E1C7-47EC-BCE5-6FC212EAFF86",
+      "position_refs": [
+        "D35460D0-7AF7-4317-872A-A33B462DF446",
+        "17BA80F1-FD7D-448B-960B-99EF215175DC",
+        "6CC3F528-C0FA-4D5A-91F8-7386BFAAEA4D",
+        "F2657545-341F-46D6-A5B3-141EBE17070A",
+        "3BEA7B9E-C98E-429D-A997-FA37D78C0F07"
+      ],
+      "type_id": 20,
+      "rectangular_border": 6,
+      "mps_border_color": 4286691600
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "A6807732-8D73-46AE-9DEA-A5AEE3308A8E",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "64FFD61B-37CB-49CB-AF0C-669BCA2DF674",
+      "position_ref": "3D14CA49-EE5C-40DC-892D-E3C7A978DEA3",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "0A6BFCC7-49F6-4093-A4E7-CE2AB8D04D93",
+      "position_ref": "E5429FB2-4E82-4D79-A54E-A722D9404B49",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "613FBACA-AA62-406E-A3CC-AFE4BA1A699D",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "A6807732-8D73-46AE-9DEA-A5AEE3308A8E",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_mcp_ops",
+      "object_id": "B08A0F87-E09E-4326-9E67-33A47F7B0654",
+      "position_refs": [
+        "64FFD61B-37CB-49CB-AF0C-669BCA2DF674",
+        "0A6BFCC7-49F6-4093-A4E7-CE2AB8D04D93"
+      ],
+      "segment_end_refs": [
+        "64FFD61B-37CB-49CB-AF0C-669BCA2DF674",
+        "0A6BFCC7-49F6-4093-A4E7-CE2AB8D04D93"
+      ],
+      "segment_refs": [
+        "613FBACA-AA62-406E-A3CC-AFE4BA1A699D"
+      ],
+      "type_id": 5,
+      "content_color": 4294491448
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7DC37770-815F-4926-8EB8-77BE5B9576CE",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7F07DA97-88CB-4FB8-B4DE-5EB55C56B6DB",
+      "position_ref": "92393722-9FFC-4787-8E5E-9B6EE4A83AF4",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "273145CF-0010-458E-99EE-0F7E4B2347CB",
+      "position_ref": "E5429FB2-4E82-4D79-A54E-A722D9404B49",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D735230A-0959-441E-857C-01094266059E",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "7DC37770-815F-4926-8EB8-77BE5B9576CE",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_cli_ops",
+      "object_id": "221DB467-4F93-4CD8-A47D-8236FA53B158",
+      "position_refs": [
+        "7F07DA97-88CB-4FB8-B4DE-5EB55C56B6DB",
+        "273145CF-0010-458E-99EE-0F7E4B2347CB"
+      ],
+      "segment_end_refs": [
+        "7F07DA97-88CB-4FB8-B4DE-5EB55C56B6DB",
+        "273145CF-0010-458E-99EE-0F7E4B2347CB"
+      ],
+      "segment_refs": [
+        "D735230A-0959-441E-857C-01094266059E"
+      ],
+      "type_id": 5,
+      "content_color": 4293502222
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "5380380E-0333-4DAF-B726-18234F21D412",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "976B2488-BB3E-412D-BCB7-26FEA9961E84",
+      "position_ref": "13BDDA9A-FB65-4F0D-92E2-127218EDE58C",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "530DFEA7-AD4E-4E96-9CE1-DC174127AF2C",
+      "position_ref": "C496E754-4A84-4E72-9A20-4931385EB1A8",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "7F6858DA-9085-4E81-84AD-14347B947F52",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "5380380E-0333-4DAF-B726-18234F21D412",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_ops_eng",
+      "object_id": "2C9BDB30-0233-4031-A806-DB652E78476C",
+      "position_refs": [
+        "976B2488-BB3E-412D-BCB7-26FEA9961E84",
+        "530DFEA7-AD4E-4E96-9CE1-DC174127AF2C"
+      ],
+      "segment_end_refs": [
+        "976B2488-BB3E-412D-BCB7-26FEA9961E84",
+        "530DFEA7-AD4E-4E96-9CE1-DC174127AF2C"
+      ],
+      "segment_refs": [
+        "7F6858DA-9085-4E81-84AD-14347B947F52"
+      ],
+      "type_id": 5,
+      "line_style": 4,
+      "content_color": 4294399400
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "F1A97C4C-4463-4F74-8F92-9E1CDFBCED9F",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "D47B3AD1-B9C2-4889-ABDD-1B32E4A4E974",
+      "position_ref": "13BDDA9A-FB65-4F0D-92E2-127218EDE58C",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "4CA3C87B-D837-403F-A76F-02C92BF2EE04",
+      "position_ref": "936AE56C-E713-4119-8317-7864117B9D66",
+      "type_id": 10,
+      "head_type": 2
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "2D5593A4-B34E-433F-BE1F-BF67C6F8D37B",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "F1A97C4C-4463-4F74-8F92-9E1CDFBCED9F",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_ops_lint",
+      "object_id": "6E19ED5C-C020-4B67-97E3-56298DE07AF3",
+      "position_refs": [
+        "D47B3AD1-B9C2-4889-ABDD-1B32E4A4E974",
+        "4CA3C87B-D837-403F-A76F-02C92BF2EE04"
+      ],
+      "segment_end_refs": [
+        "D47B3AD1-B9C2-4889-ABDD-1B32E4A4E974",
+        "4CA3C87B-D837-403F-A76F-02C92BF2EE04"
+      ],
+      "segment_refs": [
+        "2D5593A4-B34E-433F-BE1F-BF67C6F8D37B"
+      ],
+      "type_id": 5,
+      "content_color": 4278951669,
+      "line_dash_enabled": true,
+      "line_dash": {
+        "p": 2,
+        "u": 1,
+        "o": 0
+      }
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "DEFB2A5E-EBDB-4280-BF63-ACF195305FCE",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "366C0878-E990-4412-9C2F-85F37F0FEE13",
+      "position_ref": "6E85C318-BCA2-4562-89EC-BCD36A9F92EE",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "CFCF7D46-742B-4FFF-A085-D1F4C41B4804",
+      "position_ref": "7E13202B-7119-43C4-95D5-25A2FF314C1B",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "886F9724-E286-424D-93F6-3F63AF20B9BC",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "DEFB2A5E-EBDB-4280-BF63-ACF195305FCE",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_eng_ren",
+      "object_id": "50F0BD96-065A-4676-829E-718272E7D374",
+      "position_refs": [
+        "366C0878-E990-4412-9C2F-85F37F0FEE13",
+        "CFCF7D46-742B-4FFF-A085-D1F4C41B4804"
+      ],
+      "segment_end_refs": [
+        "366C0878-E990-4412-9C2F-85F37F0FEE13",
+        "CFCF7D46-742B-4FFF-A085-D1F4C41B4804"
+      ],
+      "segment_refs": [
+        "886F9724-E286-424D-93F6-3F63AF20B9BC"
+      ],
+      "type_id": 5,
+      "line_style": 5,
+      "content_color": 4294739136,
+      "line_head_end_tixel": "»"
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "844F4656-4F28-454C-97E6-B71F0C6745E6",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "CF1D9364-197E-4447-97ED-07AECFF75D5D",
+      "position_ref": "278D1A32-6A08-4D61-8714-1275A2FD025C",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "28E642D8-3350-4108-B88F-80A6932389D8",
+      "position_ref": "8E9F41EF-D2B7-4CA2-BB54-AC1C554B69E1",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "39711A2E-8348-4C80-9312-E689FEB8F370",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "844F4656-4F28-454C-97E6-B71F0C6745E6",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_ren_ora",
+      "object_id": "C59946D7-5AFF-4F10-8175-0DD23005A2D9",
+      "position_refs": [
+        "CF1D9364-197E-4447-97ED-07AECFF75D5D",
+        "28E642D8-3350-4108-B88F-80A6932389D8"
+      ],
+      "segment_end_refs": [
+        "CF1D9364-197E-4447-97ED-07AECFF75D5D",
+        "28E642D8-3350-4108-B88F-80A6932389D8"
+      ],
+      "segment_refs": [
+        "39711A2E-8348-4C80-9312-E689FEB8F370"
+      ],
+      "type_id": 5,
+      "content_color": 4284400930
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "C11FD943-964E-45DD-915D-B6F66DF5A91B",
+      "type_id": 18
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "DED71935-EECC-487E-A904-39EA32622AE1",
+      "position_ref": "278D1A32-6A08-4D61-8714-1275A2FD025C",
+      "type_id": 10
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "972F0FB6-05E3-4820-AF58-26B6DCD01611",
+      "position_ref": "6CC3F528-C0FA-4D5A-91F8-7386BFAAEA4D",
+      "type_id": 10,
+      "head_type": 1
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "192BB313-B230-47B7-A76B-9E40F480CBC9",
+      "direction": 1,
+      "type_id": 9
+    },
+    {
+      "content_tixmap_ref": "C11FD943-964E-45DD-915D-B6F66DF5A91B",
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "e_ren_fil",
+      "object_id": "00D2ED5C-2C76-4AC1-8AFE-CD6BB44096D8",
+      "position_refs": [
+        "DED71935-EECC-487E-A904-39EA32622AE1",
+        "972F0FB6-05E3-4820-AF58-26B6DCD01611"
+      ],
+      "segment_end_refs": [
+        "DED71935-EECC-487E-A904-39EA32622AE1",
+        "972F0FB6-05E3-4820-AF58-26B6DCD01611"
+      ],
+      "segment_refs": [
+        "192BB313-B230-47B7-A76B-9E40F480CBC9"
+      ],
+      "type_id": 5,
+      "content_color": 4286691600
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "object_id": "0792E129-46D6-4F92-A1D4-5C1043ACF341",
+      "type_id": 3,
+      "shape_type": 8,
+      "name": "Core Pipeline",
+      "origin": "0,0",
+      "subshape_selection": true,
+      "position_refs": [],
+      "subshape_refs": [
+        "34C805BB-6686-4A37-AB59-9110BD7710C1",
+        "D302ACB1-94F1-4D24-90FD-5FF55D7F7C00",
+        "1F48F42D-B74A-4B49-97A6-2CABCB69D4D8"
+      ]
+    },
+    {
+      "doc_ref": "D8C923A8-F6D4-4E97-A0D0-9B12089E12BB",
+      "name": "monodraw-mcp v2.2 Architecture",
+      "object_id": "DF273D15-DA52-4E6F-9F78-3F7563258F21",
+      "subshape_refs": [
+        "B08A0F87-E09E-4326-9E67-33A47F7B0654",
+        "221DB467-4F93-4CD8-A47D-8236FA53B158",
+        "2C9BDB30-0233-4031-A806-DB652E78476C",
+        "6E19ED5C-C020-4B67-97E3-56298DE07AF3",
+        "50F0BD96-065A-4676-829E-718272E7D374",
+        "C59946D7-5AFF-4F10-8175-0DD23005A2D9",
+        "00D2ED5C-2C76-4AC1-8AFE-CD6BB44096D8",
+        "859A2E47-E8A7-4A1D-B67C-C252631BE052",
+        "B0142EF1-7BB8-4C6C-ABCB-2501C6A3858F",
+        "B6AA92B6-A617-4BD6-AA2A-197A954FF5DA",
+        "BF91A0C9-5783-41DB-AE5A-8EE8A23E37E8",
+        "EA286D07-B484-4225-AB2B-248BDF7D3359",
+        "C3617BB0-E1C7-47EC-BCE5-6FC212EAFF86",
+        "0792E129-46D6-4F92-A1D4-5C1043ACF341",
+        "F737EA5C-0F98-4A1F-91BC-D41E162C692B",
+        "76F71D98-27BC-40B9-9002-0AAFAF264FF5",
+        "DD6AA4EF-F03C-44DD-9B3C-8C1F542CB6AB"
+      ],
+      "type_id": 1
+    }
+  ]
+}

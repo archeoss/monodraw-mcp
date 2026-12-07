@@ -34,6 +34,7 @@ Exposed tools:
 ## Agent Skill & Format Documentation
 
 - [`skills/monodraw/SKILL.md`](./skills/monodraw/SKILL.md) — Agent skill with idiomatic workflow, layout, styling, and patching conventions for `monodraw-mcp`.
+- [`docs/architecture.monojson`](./docs/architecture.monojson) — Native Monodraw v5 architecture diagram of `monodraw-mcp` (pure auto-layout).
 - [`docs/monojson-v5.schema.json`](./docs/monojson-v5.schema.json) — JSON Schema (Draft 2020-12) extracted from `MonodrawCore.framework`.
 - [`docs/monojson-v5-reference.md`](./docs/monojson-v5-reference.md) — Complete `.monojson` v5 `type_id`, enum, and invariant reference.
 
