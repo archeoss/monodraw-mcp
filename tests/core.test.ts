@@ -1784,4 +1784,79 @@ describe("monodraw-mcp core & CLI oracle", () => {
     });
     expect(nonAscii.warnings?.some((w) => w.code === "non_ascii")).toBe(true);
   });
+
+  test("v2.3.1 regressions: coordinate-aware text_obscured (cancel vs cancelling), pinned-left detour, and line-avoiding labels", async () => {
+    const dir = await makeTempDir();
+
+    // 1. Bug 1 regression: "cancel" crossed into "can│el" while "cancelling" exists elsewhere must still trigger text_obscured
+    const bug1 = await opCreateDiagram({
+      filePath: path.join(dir, "bug1.monojson"),
+      dryRun: true,
+      unicode: true,
+      spec: {
+        direction: "TB",
+        nodes: [
+          { id: "t", text: "top", x: 10, y: 0, width: 13 },
+          { id: "a", name: "CancelNode", text: "cancel", x: 10, y: 5, width: 13 },
+          { id: "b", name: "CancellingNode", text: "cancelling", x: 28, y: 5, width: 15 },
+          { id: "bot", text: "bot", x: 10, y: 12, width: 13 },
+        ],
+        edges: [
+          { from: "t", to: "bot", fromSide: "bottom", toSide: "top", waypoints: [{ x: 16, y: 6 }] },
+        ],
+      },
+    });
+    const obscuredWarn = bug1.warnings?.find((w) => w.code === "text_obscured");
+    expect(obscuredWarn).toBeDefined();
+    expect(obscuredWarn?.message).toContain("CancelNode");
+
+    // 2. Bug 2 regression: left-pinned skip edge detours on the LEFT (waypoints x < node.x) with label on the left
+    const bug2Path = path.join(dir, "bug2.monojson");
+    const bug2 = await opCreateDiagram({
+      filePath: bug2Path,
+      unicode: true,
+      spec: {
+        direction: "TB",
+        nodes: [
+          { id: "a", text: "alpha", x: 10, y: 2, width: 11 },
+          { id: "b", text: "beta", x: 10, y: 8, width: 11 },
+          { id: "c", text: "gamma", x: 10, y: 14, width: 11 },
+        ],
+        edges: [
+          { from: "a", to: "b" },
+          { from: "b", to: "c" },
+          { id: "e_skip", name: "SkipEdge", from: "a", to: "c", fromSide: "left", toSide: "left", label: "skip" },
+        ],
+      },
+    });
+    expect(bug2.warnings).toBeUndefined();
+    const parsedBug2 = parseDocument(JSON.parse(await readFile(bug2Path, "utf8")));
+    const skipLine = parsedBug2.lines.find((l) => l.name === "SkipEdge")!;
+    expect(skipLine.waypoints.length).toBeGreaterThanOrEqual(2);
+    for (const wp of skipLine.waypoints) {
+      expect(wp.x).toBeLessThan(10);
+    }
+    const skipLbl = parsedBug2.rects.find((r) => r.text === "skip")!;
+    expect(skipLbl.x + skipLbl.width).toBeLessThanOrEqual(10);
+
+    // 3. Label avoids routed line segments (never rendered on top of horizontal line)
+    const lblPath = path.join(dir, "lbl-avoid-line.monojson");
+    const lblRes = await opCreateDiagram({
+      filePath: lblPath,
+      unicode: true,
+      spec: {
+        direction: "LR",
+        spacingX: 14,
+        nodes: [
+          { id: "s1", text: "Start", x: 2, y: 4 },
+          { id: "s2", text: "End", x: 28, y: 4 },
+        ],
+        edges: [{ from: "s1", to: "s2", fromSide: "right", toSide: "left", label: "return failed" }],
+      },
+    });
+    expect(lblRes.warnings).toBeUndefined();
+    // Label text must appear intact without being cut by line characters
+    expect(lblRes.preview).toContain("return failed");
+    expect(lblRes.preview).not.toContain("─return failed─");
+  });
 });

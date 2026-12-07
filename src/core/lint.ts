@@ -1,6 +1,6 @@
-import { measureTextBlock } from "./display-width.js";
+import { charDisplayWidth, measureTextBlock } from "./display-width.js";
 import { boxesOverlap } from "./layout.js";
-import type { ParsedDocument, ParsedShape } from "./parser.js";
+import type { ParsedDocument, ParsedLineEndpoint, ParsedShape } from "./parser.js";
 
 export type DiagramWarningCode =
   | "overlap"
@@ -35,24 +35,143 @@ function shapeContains(outer: ParsedShape, inner: ParsedShape): boolean {
   );
 }
 
-function countOccurrences(haystack: string, needle: string): number {
-  if (!needle) return 0;
-  let count = 0;
-  let idx = 0;
-  while (true) {
-    const found = haystack.indexOf(needle, idx);
-    if (found === -1) break;
-    count += 1;
-    idx = found + needle.length;
+/**
+ * Slice a line of monospace preview text by display-column range [startCol, endCol),
+ * accounting for 2-cell wide characters (CJK/emoji) and combining marks.
+ */
+function sliceByDisplayColumns(line: string, startCol: number, endCol: number): string {
+  if (endCol <= startCol) return "";
+  let col = 0;
+  let out = "";
+  for (const ch of line) {
+    const cp = ch.codePointAt(0);
+    const w = cp !== undefined ? charDisplayWidth(cp) : 1;
+    if (col >= endCol) break;
+    if (col + Math.max(1, w) > startCol && col < endCol) {
+      out += ch;
+    }
+    col += w;
   }
-  return count;
+  return out;
+}
+
+function charAtDisplayColumn(line: string, targetCol: number): string {
+  if (targetCol < 0) return " ";
+  let col = 0;
+  for (const ch of line) {
+    const cp = ch.codePointAt(0);
+    const w = cp !== undefined ? charDisplayWidth(cp) : 1;
+    if (col === targetCol) return ch;
+    col += w;
+    if (col > targetCol) return ch;
+  }
+  return " ";
+}
+
+function estimateDocumentOrigin(parsed: ParsedDocument): { readonly x: number; readonly y: number } {
+  let minX = Infinity;
+  let minY = Infinity;
+
+  for (const r of parsed.rects) {
+    minX = Math.min(minX, r.x);
+    minY = Math.min(minY, r.y);
+    if (r.shadow?.enabled !== false && r.shadow) {
+      minX = Math.min(minX, r.x + r.shadow.offsetX);
+      minY = Math.min(minY, r.y + r.shadow.offsetY);
+    }
+  }
+
+  const considerEp = (ep: ParsedLineEndpoint): void => {
+    if (ep.kind === "point") {
+      minX = Math.min(minX, ep.x);
+      minY = Math.min(minY, ep.y);
+    }
+  };
+  for (const l of parsed.lines) {
+    considerEp(l.start);
+    considerEp(l.end);
+    for (const wp of l.waypoints) {
+      minX = Math.min(minX, wp.x);
+      minY = Math.min(minY, wp.y);
+    }
+  }
+
+  if (!Number.isFinite(minX)) minX = 0;
+  if (!Number.isFinite(minY)) minY = 0;
+  return { x: minX, y: minY };
+}
+
+/**
+ * Calibrate the exact (originX, originY) crop offset of Monodraw's rendered text output.
+ * Monodraw crops tightly to the bounding box of all drawn cells; shadows, ER heads, or
+ * auto-routed line loops can extend a few cells past geometric shape coordinates.
+ */
+function calibratePreviewOrigin(
+  parsed: ParsedDocument,
+  previewLines: readonly string[]
+): { readonly x: number; readonly y: number } {
+  const est = estimateDocumentOrigin(parsed);
+  const borderedBoxes = parsed.rects.filter((r) => r.kind === "box" && r.bordered && r.width >= 3 && r.height >= 3);
+  const textShapes = parsed.rects.filter((r) => !r.font && r.text.trim().length > 0);
+
+  let bestX = est.x;
+  let bestY = est.y;
+  let bestScore = -1;
+
+  // Monodraw can only add rendered cells to the left/top of geometric bounds (decreasing origin),
+  // or shift slightly if a free point wasn't drawn. Search a small window around est.
+  for (let dx = 0; dx <= 8; dx++) {
+    for (let dy = 0; dy <= 6; dy++) {
+      const ox = est.x - dx;
+      const oy = est.y - dy;
+      let score = 0;
+
+      for (const b of borderedBoxes) {
+        const topRow = previewLines[b.y - oy];
+        const botRow = previewLines[b.y + b.height - 1 - oy];
+        if (!topRow || !botRow) continue;
+        const leftCol = b.x - ox;
+        const rightCol = b.x + b.width - 1 - ox;
+        if (charAtDisplayColumn(topRow, leftCol) !== " ") score += 2;
+        if (charAtDisplayColumn(topRow, rightCol) !== " ") score += 2;
+        if (charAtDisplayColumn(botRow, leftCol) !== " ") score += 2;
+        if (charAtDisplayColumn(botRow, rightCol) !== " ") score += 2;
+      }
+
+      for (const s of textShapes) {
+        const firstLine = s.text
+          .split("\n")
+          .map((l) => l.trim())
+          .find((l) => l.length > 0 && !DIVIDER_LINE_RE.test(l));
+        if (!firstLine) continue;
+        const startRow = Math.max(0, s.y - oy);
+        const endRow = Math.min(previewLines.length, s.y + (s.isContainer ? 3 : s.height) - oy);
+        const startCol = Math.max(0, s.x - ox);
+        const endCol = s.x + s.width - ox;
+        for (let row = startRow; row < endRow; row++) {
+          if (sliceByDisplayColumns(previewLines[row]!, startCol, endCol).includes(firstLine)) {
+            score += 5;
+            break;
+          }
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestX = ox;
+        bestY = oy;
+      }
+    }
+  }
+
+  return { x: bestX, y: bestY };
 }
 
 /**
  * Detect common layout/readability defects on a parsed Monodraw document:
  * overlapping non-container shapes, clipped text inside bordered shapes,
  * shapes intruding into a container's header row, negative coordinates,
- * rendered text obscured by crossing lines (when preview is supplied), and non-ASCII glyphs.
+ * rendered text obscured at its own shape coordinates (when preview is supplied), and non-ASCII glyphs.
  */
 export function lintDiagram(
   parsed: ParsedDocument,
@@ -139,46 +258,40 @@ export function lintDiagram(
     }
   }
 
-  // 5. Rendered preview check: catch edges or overlapping glyphs cutting through shape/header text (e.g. "gene│ated")
+  // 5. Coordinate-aware preview check: verify each shape's text appears intact inside its OWN
+  // bounding window (catches "can│el" even when "cancelling" or a matching label exists elsewhere).
   if (options.preview !== undefined) {
-    const preview = options.preview;
-    const expectedEntries: Array<{ readonly shape: ParsedShape; readonly line: string }> = [];
-    const expectedCounts = new Map<string, number>();
+    const previewLines = options.preview.split("\n");
+    const origin = calibratePreviewOrigin(parsed, previewLines);
 
     for (const s of parsed.rects) {
       if (!s.text || s.font || clippedIds.has(s.objectId)) continue;
-      for (const rawLine of s.text.split("\n")) {
-        const trimmed = rawLine.trim();
-        if (!trimmed || DIVIDER_LINE_RE.test(trimmed)) continue;
-        expectedEntries.push({ shape: s, line: trimmed });
-        expectedCounts.set(trimmed, (expectedCounts.get(trimmed) ?? 0) + 1);
+      const contentLines = s.text
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0 && !DIVIDER_LINE_RE.test(l));
+      if (contentLines.length === 0) continue;
+
+      const startRow = Math.max(0, s.y - origin.y);
+      const endRow = Math.min(previewLines.length, s.y + (s.isContainer ? 3 : s.height) - origin.y);
+      const startCol = Math.max(0, s.x - origin.x);
+      const endCol = s.x + s.width - origin.x;
+
+      const windowRows: string[] = [];
+      for (let row = startRow; row < endRow; row++) {
+        windowRows.push(sliceByDisplayColumns(previewLines[row]!, startCol, endCol));
       }
-    }
 
-    const reportedShapes = new Set<string>();
-    const reportedDeficitLines = new Set<string>();
-
-    for (const { shape, line } of expectedEntries) {
-      if (reportedShapes.has(shape.objectId)) continue;
-      const actual = countOccurrences(preview, line);
-      const expected = expectedCounts.get(line) ?? 1;
-      if (actual === 0) {
-        reportedShapes.add(shape.objectId);
-        warnings.push({
-          code: "text_obscured",
-          message: `Text "${line}" in shape "${shape.name}" is obscured in rendered preview (likely crossed by an edge or overlapping shape).`,
-          targets: [shape.objectId],
-        });
-      } else if (actual < expected && !reportedDeficitLines.has(line)) {
-        reportedDeficitLines.add(line);
-        const matchingIds = expectedEntries
-          .filter((e) => e.line === line)
-          .map((e) => e.shape.objectId);
-        warnings.push({
-          code: "text_obscured",
-          message: `Text "${line}" appears ${actual} time(s) in rendered preview but ${expected} shape(s) contain it (at least one copy is obscured).`,
-          targets: [...new Set(matchingIds)],
-        });
+      for (const expectedLine of contentLines) {
+        const foundIntact = windowRows.some((wRow) => wRow.includes(expectedLine));
+        if (!foundIntact) {
+          warnings.push({
+            code: "text_obscured",
+            message: `Text "${expectedLine}" in shape "${s.name}" is obscured in rendered preview (likely crossed by an edge or overlapping shape).`,
+            targets: [s.objectId],
+          });
+          break;
+        }
       }
     }
 
@@ -186,7 +299,7 @@ export function lintDiagram(
     if (options.checkAscii) {
       const nonAsciiChars: string[] = [];
       const seen = new Set<string>();
-      for (const ch of preview) {
+      for (const ch of options.preview) {
         const cp = ch.codePointAt(0);
         if (cp !== undefined && cp > 0x7f && !seen.has(ch)) {
           seen.add(ch);
