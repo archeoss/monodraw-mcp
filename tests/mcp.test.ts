@@ -153,9 +153,9 @@ describe("monodraw-mcp stdio protocol & CLI", () => {
 
     const init = responses[0]?.result as { serverInfo?: { name?: string; version?: string } };
     expect(init?.serverInfo?.name).toBe("monodraw-mcp");
-    expect(init?.serverInfo?.version).toBe("2.2.0");
+    expect(init?.serverInfo?.version).toBe("2.2.1");
 
-    const toolsRes = responses[1]?.result as { tools: Array<{ name: string }> };
+    const toolsRes = responses[1]?.result as { tools: Array<Record<string, unknown> & { name: string }> };
     expect(toolsRes.tools.map((t) => t.name).sort()).toEqual([
       "monodraw_create_diagram",
       "monodraw_inspect_diagram",
@@ -164,6 +164,19 @@ describe("monodraw-mcp stdio protocol & CLI", () => {
       "monodraw_render_diagram",
       "monodraw_update_diagram",
     ]);
+
+    // Regression: keep every tool's wire schema compact (<= 950 B, zero anyOf/oneOf) so harnesses
+    // with cumulative MCP tool-schema budgets never drop create/update.
+    let totalWireBytes = 0;
+    for (const tool of toolsRes.tools) {
+      const serialized = JSON.stringify(tool);
+      const bytes = Buffer.byteLength(serialized, "utf8");
+      totalWireBytes += bytes;
+      expect(bytes).toBeLessThanOrEqual(950);
+      expect(serialized).not.toContain('"anyOf"');
+      expect(serialized).not.toContain('"oneOf"');
+    }
+    expect(totalWireBytes).toBeLessThanOrEqual(4500);
 
     const createText = ((responses[2]?.result as { content: Array<{ text: string }> }).content[0]?.text) ?? "";
     expect(createText).toContain("Client");
@@ -264,5 +277,75 @@ describe("monodraw-mcp stdio protocol & CLI", () => {
 
     const serverInfo = (resp.result as { serverInfo?: { name?: string } })?.serverInfo;
     expect(serverInfo?.name).toBe("monodraw-mcp");
+  });
+
+  test("serves full JSON Schemas via MCP resources and enforces strict validation on compact wire schemas", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "monodraw-mcp-res-"));
+    tempDirs.push(dir);
+    const outPath = path.join(dir, "strict.monojson");
+
+    const responses = await runMcpSession([
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2024-11-05",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "1.0" },
+        },
+      },
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: "resources/list", params: {} },
+      {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "resources/read",
+        params: { uri: "monodraw://schema/spec" },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 4,
+        method: "resources/read",
+        params: { uri: "monodraw://schema/patch" },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: {
+          name: "monodraw_create_diagram",
+          arguments: {
+            filePath: outPath,
+            spec: {
+              direction: "LR",
+              bogusUnknownField: 123,
+              nodes: [{ id: "a", text: "A" }],
+            },
+          },
+        },
+      },
+    ]);
+
+    const resList = responses[1]?.result as { resources: Array<{ uri: string }> };
+    expect(resList.resources.map((r) => r.uri).sort()).toEqual([
+      "monodraw://schema/patch",
+      "monodraw://schema/spec",
+    ]);
+
+    const specSchemaText =
+      (responses[2]?.result as { contents: Array<{ text: string }> }).contents[0]?.text ?? "";
+    expect(specSchemaText).toContain("er-zero-or-many");
+    expect(specSchemaText).toContain("borderChars");
+
+    const patchSchemaText =
+      (responses[3]?.result as { contents: Array<{ text: string }> }).contents[0]?.text ?? "";
+    expect(patchSchemaText).toContain("updateNodes");
+    expect(patchSchemaText).toContain("removeTargets");
+
+    // Compact wire schema still enforces strict DiagramSpecSchema validation inside opCreateDiagram
+    const invalidCall = responses[4]?.result as { isError?: boolean; content?: Array<{ text: string }> };
+    expect(invalidCall?.isError).toBe(true);
+    expect(invalidCall?.content?.[0]?.text).toContain("bogusUnknownField");
   });
 });

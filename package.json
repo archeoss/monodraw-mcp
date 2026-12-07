@@ -1,6 +1,6 @@
 {
   "name": "monodraw-mcp",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Author, inspect, edit, verify, and render native Monodraw .monojson and .monopic diagrams via CLI and stdio MCP.",
   "type": "module",
   "bin": {

@@ -12,10 +12,29 @@ import {
   opRenderDiagram,
   opUpdateDiagram,
 } from "./core/operations.js";
-import { DiagramPatchSchema, DiagramSpecSchema } from "./schema/spec.js";
+import {
+  DiagramPatchSchema,
+  DiagramSpecSchema,
+  type DiagramPatchInput,
+  type DiagramSpecInput,
+} from "./schema/spec.js";
 
 const SERVER_NAME = "monodraw-mcp";
-const SERVER_VERSION = "2.2.0";
+const SERVER_VERSION = "2.2.1";
+
+/**
+ * Compact wire schemas keep tools/list tiny (<900 B/tool, ~3.5 KB total, zero anyOf)
+ * so harnesses with cumulative MCP schema budgets never drop create/update.
+ * Strict full validation runs via DiagramSpecSchema / DiagramPatchSchema inside operations.ts,
+ * and the full JSON Schemas are served on demand via monodraw://schema/{spec,patch}.
+ */
+const WireSpecSchema = z
+  .looseObject({})
+  .describe("Spec {direction?,containers?,nodes?,edges?,groups?}; full: monodraw://schema/spec");
+
+const WirePatchSchema = z
+  .looseObject({})
+  .describe("Patch {relayout?,updateNodes?,updateEdges?,addNodes?,addEdges?,removeTargets?}; full: monodraw://schema/patch");
 
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -23,38 +42,57 @@ export function createServer(): McpServer {
     version: SERVER_VERSION,
   });
 
+  server.registerResource(
+    "spec_schema",
+    "monodraw://schema/spec",
+    {
+      title: "Monodraw DiagramSpec JSON Schema",
+      description: "Full strict JSON Schema for monodraw_create_diagram spec argument",
+      mimeType: "application/json",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify(z.toJSONSchema(DiagramSpecSchema), null, 2),
+        },
+      ],
+    })
+  );
+
+  server.registerResource(
+    "patch_schema",
+    "monodraw://schema/patch",
+    {
+      title: "Monodraw DiagramPatch JSON Schema",
+      description: "Full strict JSON Schema for monodraw_update_diagram patch argument",
+      mimeType: "application/json",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify(z.toJSONSchema(DiagramPatchSchema), null, 2),
+        },
+      ],
+    })
+  );
+
   server.registerTool(
     "monodraw_create_diagram",
     {
       title: "Create Monodraw Diagram",
-      description:
-        "Create a native Monodraw v5 .monojson or .monopic diagram from a semantic spec: nested containers (auto-wrapping explicit or auto-laid-out children), sectioned ER/UML entity boxes, boxes, diamonds, ellipses, triangles, FIGlet banners, floating labels, native groups, border/line styles & dashes, custom border/head glyphs, hex colors, drop shadows, backgrounds, rich arrowheads & ER crow's-foot notation, parallel bidirectional pairs, and live type_id: 24 T-junctions. Validates atomically via /usr/local/bin/monodraw, runs layout lint checks (overlap/clipping/bounds warnings), and returns the rendered ASCII/Unicode preview inline. Refuses to overwrite existing files unless overwrite=true. Stays headless unless open=true.",
+      description: "Create a Monodraw v5 .monojson/.monopic diagram from a spec with CLI preview & lint.",
       inputSchema: z.strictObject({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Target .monojson or .monopic file path (absolute or cwd-relative)"),
-        spec: DiagramSpecSchema.describe("High-level diagram structure"),
-        overwrite: z
-          .boolean()
-          .default(false)
-          .describe("Allow replacing an existing diagram file"),
-        dryRun: z
-          .boolean()
-          .default(false)
-          .describe("Validate and return rendered preview without writing to disk"),
-        unicode: z
-          .boolean()
-          .default(false)
-          .describe("Render preview with Unicode box-drawing chars instead of ASCII"),
-        trimWhitespace: z
-          .boolean()
-          .default(true)
-          .describe("Trim trailing whitespace in the rendered preview"),
-        open: z
-          .boolean()
-          .default(false)
-          .describe("Open the written file in Monodraw.app after creation"),
+        filePath: z.string().min(1).describe(".monojson/.monopic path"),
+        spec: WireSpecSchema,
+        overwrite: z.boolean().default(false),
+        dryRun: z.boolean().default(false),
+        unicode: z.boolean().default(false),
+        trimWhitespace: z.boolean().default(true),
+        open: z.boolean().default(false),
       }),
       annotations: {
         readOnlyHint: false,
@@ -64,7 +102,10 @@ export function createServer(): McpServer {
       },
     },
     async (args) => {
-      const result = await opCreateDiagram(args);
+      const result = await opCreateDiagram({
+        ...args,
+        spec: args.spec as DiagramSpecInput,
+      });
       const header = result.dryRun
         ? `Dry-run validated (not written): ${result.filePath}`
         : `Created ${result.filePath}${result.opened ? " (opened in Monodraw)" : ""}`;
@@ -86,20 +127,11 @@ export function createServer(): McpServer {
     {
       title: "Inspect Monodraw Diagram",
       description:
-        "Inspect an existing .monojson or .monopic (v5) diagram and return its groups, containers, shapes (boxes, diamonds, ellipses, triangles, banners, labels with object_id, styles, bounds), edges (heads, ER notation, styles, dashes, T-junctions), unknown preserved object count, and optional rendered preview. Use the returned object_id or unique name as targets in monodraw_update_diagram.",
+        "Inspect a .monojson/.monopic (v5) diagram: groups, containers, shapes, edges, lint warnings, and optional preview.",
       inputSchema: z.strictObject({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Path to an existing .monojson or .monopic file"),
-        includePreview: z
-          .boolean()
-          .default(false)
-          .describe("Also run /usr/local/bin/monodraw and include rendered text preview"),
-        unicode: z
-          .boolean()
-          .default(false)
-          .describe("Use Unicode box-drawing characters when includePreview=true"),
+        filePath: z.string().min(1).describe(".monojson/.monopic path"),
+        includePreview: z.boolean().default(false),
+        unicode: z.boolean().default(false),
       }),
       annotations: {
         readOnlyHint: true,
@@ -131,29 +163,14 @@ export function createServer(): McpServer {
     {
       title: "Update Monodraw Diagram",
       description:
-        "Patch an existing .monojson or .monopic (v5) diagram conservatively (relayout=false by default preserves manual positions and unknown Monodraw objects verbatim). Supports updating text, geometry, borders, dashes, custom glyphs, hex colors, shadows, backgrounds, FIGlet fonts, arrowheads, ER notation, line styles/types, and adding/removing shapes, groups (removing a group also removes its member shapes and their orphaned edges), and live T-junction edges. Validates atomically via /usr/local/bin/monodraw before replacing the file and returns the updated preview inline.",
+        "Patch a .monojson/.monopic diagram conservatively (relayout=false default) with CLI preview & lint.",
       inputSchema: z.strictObject({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Path to an existing .monojson or .monopic file"),
-        patch: DiagramPatchSchema.describe("Conservative or relayout patch operations"),
-        dryRun: z
-          .boolean()
-          .default(false)
-          .describe("Validate and preview the patched diagram without modifying disk"),
-        unicode: z
-          .boolean()
-          .default(false)
-          .describe("Render preview with Unicode box-drawing chars"),
-        trimWhitespace: z
-          .boolean()
-          .default(true)
-          .describe("Trim trailing whitespace in the rendered preview"),
-        open: z
-          .boolean()
-          .default(false)
-          .describe("Open the updated file in Monodraw.app after writing"),
+        filePath: z.string().min(1).describe(".monojson/.monopic path"),
+        patch: WirePatchSchema,
+        dryRun: z.boolean().default(false),
+        unicode: z.boolean().default(false),
+        trimWhitespace: z.boolean().default(true),
+        open: z.boolean().default(false),
       }),
       annotations: {
         readOnlyHint: false,
@@ -163,7 +180,10 @@ export function createServer(): McpServer {
       },
     },
     async (args) => {
-      const result = await opUpdateDiagram(args);
+      const result = await opUpdateDiagram({
+        ...args,
+        patch: args.patch as DiagramPatchInput,
+      });
       const header = result.dryRun
         ? `Dry-run validated patch (not written): ${result.filePath}`
         : `Updated ${result.filePath}${result.opened ? " (opened in Monodraw)" : ""}`;
@@ -183,25 +203,12 @@ export function createServer(): McpServer {
     "monodraw_render_diagram",
     {
       title: "Render Monodraw Diagram",
-      description:
-        "Render an existing .monojson or .monopic diagram via /usr/local/bin/monodraw to plain ASCII, Unicode box-drawing text, or Monodraw JSON output.",
+      description: "Render a .monojson/.monopic diagram via /usr/local/bin/monodraw to text or JSON.",
       inputSchema: z.strictObject({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Path to an existing .monojson or .monopic file"),
-        unicode: z
-          .boolean()
-          .default(false)
-          .describe("Use Unicode box-drawing characters (-u)"),
-        trimWhitespace: z
-          .boolean()
-          .default(true)
-          .describe("Trim trailing whitespace from every line (-w)"),
-        format: z
-          .enum(["text", "json"])
-          .default("text")
-          .describe("'text' for plain diagram text, 'json' for Monodraw CLI --json output"),
+        filePath: z.string().min(1).describe(".monojson/.monopic path"),
+        unicode: z.boolean().default(false),
+        trimWhitespace: z.boolean().default(true),
+        format: z.enum(["text", "json"]).default("text"),
       }),
       annotations: {
         readOnlyHint: true,
@@ -223,13 +230,9 @@ export function createServer(): McpServer {
     "monodraw_open_diagram",
     {
       title: "Open in Monodraw.app",
-      description:
-        "Open an existing .monojson or .monopic diagram in the macOS Monodraw desktop app for visual inspection or manual polishing.",
+      description: "Open a .monojson/.monopic diagram in macOS Monodraw.app.",
       inputSchema: z.strictObject({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Path to an existing .monojson or .monopic file"),
+        filePath: z.string().min(1).describe("Existing .monojson or .monopic path"),
       }),
       annotations: {
         readOnlyHint: false,
@@ -251,24 +254,11 @@ export function createServer(): McpServer {
     "monodraw_list_diagrams",
     {
       title: "List Monodraw Diagrams",
-      description:
-        "Find .monojson and .monopic diagram files in a directory (skips .git, .jj, node_modules, dist, graphify-out).",
+      description: "Find .monojson and .monopic files in a directory.",
       inputSchema: z.strictObject({
-        directory: z
-          .string()
-          .default(".")
-          .describe("Directory to search (absolute or cwd-relative)"),
-        recursive: z
-          .boolean()
-          .default(true)
-          .describe("Search subdirectories recursively"),
-        maxResults: z
-          .number()
-          .int()
-          .min(1)
-          .max(500)
-          .default(100)
-          .describe("Maximum number of diagram paths to return"),
+        directory: z.string().default(".").describe("Directory to search"),
+        recursive: z.boolean().default(true).describe("Search recursively"),
+        maxResults: z.number().int().min(1).max(500).default(100).describe("Max results (1-500)"),
       }),
       annotations: {
         readOnlyHint: true,
