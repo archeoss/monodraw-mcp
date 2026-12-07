@@ -1,0 +1,830 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monodraw-mcp/schemas/monojson-v5.schema.json",
+  "title": "Monodraw .monojson v5 Document",
+  "description": "Extracted from MonodrawCore.framework (Monodraw 1.7.1 build 118) and empirically verified against /usr/local/bin/monodraw. Covers all 24 serialized object type_ids (0..29) and their fields, references, and enums.",
+  "type": "object",
+  "required": ["header", "object_list"],
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": ["v"],
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 5,
+          "description": "Monodraw persistence model version (5 for current .monojson)."
+        }
+      },
+      "additionalProperties": true
+    },
+    "object_list": {
+      "type": "array",
+      "description": "Flat graph of persistent objects referenced by object_id UUID strings. Encoded sorted by object_id.",
+      "items": {
+        "$ref": "#/$defs/MonoJsonObject"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "ObjectRef": {
+      "type": "string",
+      "minLength": 1,
+      "description": "UUID string referencing another object's object_id in object_list (e.g. uppercase UUID v4)."
+    },
+    "PointString": {
+      "type": "string",
+      "pattern": "^-?\\d+,-?\\d+$",
+      "description": "Signed 2D integer grid coordinate formatted as \"x,y\" (HTVectorInt2)."
+    },
+    "SizeString": {
+      "type": "string",
+      "pattern": "^\\d+,\\d+$",
+      "description": "Unsigned 2D integer grid size formatted as \"w,h\" (HTVectorUInt2)."
+    },
+    "DiscreteRectString": {
+      "type": "string",
+      "pattern": "^-?\\d+,-?\\d+,\\d+,\\d+$",
+      "description": "Discrete rectangle formatted as \"x,y,w,h\" (HTDiscreteRect)."
+    },
+    "TixelChar": {
+      "type": "string",
+      "maxLength": 2,
+      "description": "Single UTF-16/Unicode character override, or empty string \"\" for default/unset."
+    },
+    "TixelColor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Packed unsigned 64-bit sRGB color: 4294967296 (0x100000000) = Default/inherit; 0 = Transparent; otherwise (A << 24) | (B << 16) | (G << 8) | R where each channel is 0..255."
+    },
+    "LineDash": {
+      "type": "object",
+      "required": ["p", "u", "o"],
+      "properties": {
+        "p": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Painted dash length in cells."
+        },
+        "u": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Unpainted gap length in cells."
+        },
+        "o": {
+          "type": "integer",
+          "description": "Dash phase offset in cells."
+        }
+      },
+      "additionalProperties": false
+    },
+    "TixmapData": {
+      "type": "object",
+      "description": "Sparse grid of text runs (HTTixmapBuffer). Empty {} when no custom tixels are painted.",
+      "properties": {
+        "text_content": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Parallel array of horizontal text runs."
+        },
+        "text_points": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PointString" },
+          "description": "Parallel array of \"x,y\" origin points matching text_content by index."
+        }
+      },
+      "additionalProperties": false
+    },
+    "TriangleData": {
+      "type": "object",
+      "required": ["type", "origin_x", "origin_y", "length"],
+      "properties": {
+        "type": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3],
+          "description": "Triangle orientation: 0=Up, 1=Down, 2=Left, 3=Right."
+        },
+        "origin_x": { "type": "integer" },
+        "origin_y": { "type": "integer" },
+        "length": {
+          "type": "integer",
+          "description": "Base length (signed; effective length is rounded down to an even magnitude)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Alphabet": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Document rendering alphabet: 1=Unicode, 2=ASCII."
+    },
+    "ShapeType": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12],
+      "description": "Shape kind: 1=Rectangle, 2=Line, 3=Triangle, 4=Text Field, 5=Surface, 6=Canvas, 8=Group, 9=Diamond, 10=Image, 11=Table, 12=Ellipse."
+    },
+    "ShadowIntensity": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4],
+      "description": "Drop shadow shade: 1=Low (░), 2=Medium (▒), 3=High (▓), 4=Full (█)."
+    },
+    "BackgroundType": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "description": "1=None, 2=Opaque (space), 3=Character (background_tixel), 4=Block (█/@), 5=Stripes Vertical, 6=Stripes Horizontal, 7=Stripes Forwards, 8=Stripes Backwards, 9=Crosshatch Orthogonal, 10=Crosshatch Diagonal. Note: 5..10 render empty in Monodraw 1.7.1."
+    },
+    "RectangularBorder": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8],
+      "description": "1=None, 2=Transparent, 3=Opaque, 4=Single (Light), 5=Single (Heavy), 6=Double, 7=Dashed (Light), 8=Dashed (Heavy). Use border_dash/border_dash_enabled for actual dash patterns."
+    },
+    "FrameCorner": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "description": "Anchor corner/point on frame (subset of RectPosition): 1=Top-Left, 2=Top-Center, 3=Top-Right, 4=Middle-Left, 5=Center, 6=Middle-Right, 7=Bottom-Left, 8=Bottom-Center, 9=Bottom-Right."
+    },
+    "RectPosition": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "5x5 discrete rect position grid. On-frame 1..9: 1=TL, 2=TC, 3=TR, 4=ML, 5=Center, 6=MR, 7=BL, 8=BC, 9=BR. Outside 10..25: 10=TL-Above, 11=TL-Left, 12=TC-Above, 13=TR-Above, 14=TR-Right, 15=ML-Left, 16=MR-Right, 17=BL-Below, 18=BL-Left, 19=BC-Below, 20=BR-Below, 21=BR-Right, 22=TL-Diag, 23=TR-Diag, 24=BL-Diag, 25=BR-Diag."
+    },
+    "DiamondPosition": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "description": "1=Center, 2=Top, 3=Top (Outside), 4=Bottom, 5=Bottom (Outside), 6=Left, 7=Left (Outside), 8=Right, 9=Right (Outside)."
+    },
+    "DirectionSetMask": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15,
+      "description": "Bitmask of HTDirection2D: 1=Up, 2=Down, 4=Left, 8=Right."
+    },
+    "LineType": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5],
+      "description": "1=Step, 2=Automatic (90-deg L-bend), 3=Diagram (orthogonal auto-router), 4=Manual (polyline), 5=Staggered (45-deg bevels)."
+    },
+    "LineStyle": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4, 5, 6, 7],
+      "description": "1=Opaque (╳/X), 2=Transparent, 3=Single (Light), 4=Single (Heavy), 5=Double, 6=Dashed (Light), 7=Dashed (Heavy)."
+    },
+    "HeadNotation": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "description": "ER crow's foot rendering style for head_type 14..19: 1=Crow's Foot (Orthogonal), 2=Crow's Foot (Diagonal), 3=Crow's Foot (Hat)."
+    },
+    "HeadType": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 27,
+      "description": "0=None; 1=Filled Arrow (Smart ▶◀▼▲); 2=Hollow Arrow (Smart ▷◁▽△); 3=Filled Square (■); 4=Hollow Square (□); 5=Bullseye Square (▣); 6=Filled Diamond (◆); 7=Hollow Diamond (◇); 8=Bullseye Diamond (◈); 9=Filled Circle (●); 10=Hollow Circle (○); 11=Dotted Circle (◌); 12=Bullseye Circle (◎); 13=Shaded Circle (◍); 14=ER One; 15=ER Many; 16=ER One Only; 17=ER Zero or One; 18=ER One or Many; 19=ER Zero or Many; 20=Fixed Up Filled (▲); 21=Fixed Down Filled (▼); 22=Fixed Left Filled (◀); 23=Fixed Right Filled (▶); 24=Fixed Up Hollow (△); 25=Fixed Down Hollow (▽); 26=Fixed Left Hollow (◁); 27=Fixed Right Hollow (▷)."
+    },
+    "LineSegmentDirection": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Segment bend order: 1=Horizontal-Vertical, 2=Vertical-Horizontal."
+    },
+    "PersistentObjectBase": {
+      "type": "object",
+      "required": ["object_id", "type_id"],
+      "properties": {
+        "object_id": { "$ref": "#/$defs/ObjectRef" },
+        "type_id": { "type": "integer" },
+        "doc_ref": {
+          "$ref": "#/$defs/ObjectRef",
+          "description": "Reference to the owning HTModelDocument (type_id: 0). Omitted on HTModelDocument itself."
+        }
+      }
+    },
+    "BasePositionBase": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "properties": {
+            "dirset": { "$ref": "#/$defs/DirectionSetMask" },
+            "tixel": { "$ref": "#/$defs/TixelChar" }
+          }
+        }
+      ]
+    },
+    "ShapeBase": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "properties": {
+            "shape_type": { "$ref": "#/$defs/ShapeType" },
+            "name": { "type": "string" },
+            "name_edited": { "type": "boolean" },
+            "origin": { "$ref": "#/$defs/PointString" },
+            "canvas_origin": {
+              "type": "boolean",
+              "description": "True when serialized detached from a document (e.g. snippets/pasteboard) so origin is canvas-relative."
+            },
+            "tag": { "type": "integer" },
+            "hidden": { "type": "boolean" },
+            "locked": { "type": "boolean" },
+            "cthrough": { "type": "boolean", "description": "Click-through / see-through flag." },
+            "surface_pos_enabled": { "type": "boolean" },
+            "attachable": { "type": "boolean" },
+            "content_blended": { "type": "boolean" },
+            "content_color": { "$ref": "#/$defs/TixelColor" },
+            "shadow_enabled": { "type": "boolean" },
+            "shadow_offset": { "$ref": "#/$defs/PointString" },
+            "shadow_tixel": { "$ref": "#/$defs/TixelChar" },
+            "shadow_intensity": { "$ref": "#/$defs/ShadowIntensity" },
+            "shadow_color": { "$ref": "#/$defs/TixelColor" },
+            "subshape_refs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "Ordered child shape references (draw order, back-to-front)."
+            },
+            "position_refs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "Positions owned by this shape (e.g. StaticPosition on canvas/group, RectPosition on rect, LinePointIndexPosition on line)."
+            }
+          }
+        }
+      ]
+    },
+    "PrimitiveShapeBase": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "properties": {
+            "background_enabled": { "type": "boolean" },
+            "background_type": { "$ref": "#/$defs/BackgroundType" },
+            "background_tixel": { "$ref": "#/$defs/TixelChar" },
+            "rectangular_border_enabled": { "type": "boolean" },
+            "mps_bckg_color": { "$ref": "#/$defs/TixelColor" },
+            "mps_border_color": { "$ref": "#/$defs/TixelColor" }
+          }
+        }
+      ]
+    },
+    "RectPositionedShapeBase": {
+      "allOf": [
+        { "$ref": "#/$defs/PrimitiveShapeBase" },
+        {
+          "type": "object",
+          "required": ["frame_anchor_ref", "frame_corner", "frame_size"],
+          "properties": {
+            "frame_anchor_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to a position object (typically type_id: 11 owned by parent's position_refs)."
+            },
+            "frame_corner": { "$ref": "#/$defs/FrameCorner" },
+            "frame_size": { "$ref": "#/$defs/SizeString" },
+            "frame_offset": { "$ref": "#/$defs/PointString" }
+          }
+        }
+      ]
+    },
+    "HTModelDocument": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "canvas_refs"],
+          "properties": {
+            "type_id": { "const": 0 },
+            "canvas_refs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "References to HTModelCanvasShape (type_id: 1) objects."
+            },
+            "alphabet": { "$ref": "#/$defs/Alphabet" },
+            "shape_seq_numbers": {
+              "type": "object",
+              "description": "Map of stringified ShapeType integer (e.g. \"1\") -> next auto-name sequence integer.",
+              "additionalProperties": { "type": "integer" }
+            }
+          }
+        }
+      ]
+    },
+    "HTModelCanvasShape": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id"],
+          "properties": {
+            "type_id": { "const": 1 }
+          }
+        }
+      ]
+    },
+    "HTModelGroupShape": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id"],
+          "properties": {
+            "type_id": { "const": 3 },
+            "subshape_selection": {
+              "type": "boolean",
+              "description": "Whether individual child shapes inside the group can be selected directly."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelLineShape": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "segment_refs", "segment_end_refs"],
+          "properties": {
+            "type_id": { "const": 5 },
+            "line_type": { "$ref": "#/$defs/LineType" },
+            "line_style": { "$ref": "#/$defs/LineStyle" },
+            "line_dash_enabled": { "type": "boolean" },
+            "line_dash": { "$ref": "#/$defs/LineDash" },
+            "head_notation": { "$ref": "#/$defs/HeadNotation" },
+            "segment_refs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "References to HTModelLineSegment (type_id: 9). Length = segment_end_refs.length - 1."
+            },
+            "segment_end_refs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "References to HTModelLineSegmentEnd (type_id: 10). Minimum 2 endpoints."
+            },
+            "content_tixmap_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to HTModelTixmap (type_id: 18) for freehand tixels on the line."
+            },
+            "line_head_start_tixel": { "$ref": "#/$defs/TixelChar" },
+            "line_head_end_tixel": { "$ref": "#/$defs/TixelChar" }
+          }
+        }
+      ]
+    },
+    "HTModelTriangleShape": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "triangle"],
+          "properties": {
+            "type_id": { "const": 7 },
+            "triangle": { "$ref": "#/$defs/TriangleData" }
+          }
+        }
+      ]
+    },
+    "HTModelLineSegment": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "direction"],
+          "properties": {
+            "type_id": { "const": 9 },
+            "direction": { "$ref": "#/$defs/LineSegmentDirection" }
+          }
+        }
+      ]
+    },
+    "HTModelLineSegmentEnd": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "position_ref"],
+          "properties": {
+            "type_id": { "const": 10 },
+            "position_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to any HTModelBasePosition subclass (type_id 11, 12, 16, 17, 19, 22, 23, 24)."
+            },
+            "head_type": { "$ref": "#/$defs/HeadType" }
+          }
+        }
+      ]
+    },
+    "HTModelStaticPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "point"],
+          "properties": {
+            "type_id": { "const": 11 },
+            "point": { "$ref": "#/$defs/PointString" }
+          }
+        }
+      ]
+    },
+    "HTModelRectPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "rect_position"],
+          "properties": {
+            "type_id": { "const": 12 },
+            "rect_position": { "$ref": "#/$defs/RectPosition" },
+            "position_flags": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Bitmask flags; bit 0 (1) marks an active attachment anchor."
+            }
+          }
+        }
+      ]
+    },
+    "HTPasteboardShapeList": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "shapes"],
+          "properties": {
+            "type_id": { "const": 13 },
+            "shapes": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ObjectRef" },
+              "description": "Clipboard/pasteboard shape references (not normally present in saved .monojson documents)."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelLineSegmentPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "line_seg_pos_type", "line_seg_pos_shape_ref"],
+          "properties": {
+            "type_id": { "const": 16 },
+            "line_seg_pos_type": {
+              "type": "integer",
+              "enum": [1, 2, 3],
+              "description": "Position along an HTModelLineSegment (1..3: corner/midpoint/elbow)."
+            },
+            "line_seg_pos_shape_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to an HTModelLineSegment (type_id: 9)."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelRectangularContentPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "content_point"],
+          "properties": {
+            "type_id": { "const": 17 },
+            "content_point": {
+              "$ref": "#/$defs/PointString",
+              "description": "Local coordinate relative to the owning rectangular shape's frame."
+            },
+            "on_border": {
+              "type": "boolean",
+              "description": "Whether the attachment point sits on the shape's border."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelTixmap": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "tixels"],
+          "properties": {
+            "type_id": { "const": 18 },
+            "tixels": { "$ref": "#/$defs/TixmapData" }
+          }
+        }
+      ]
+    },
+    "HTModelLineDiagramPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "line_dia_pos", "line_dia_seg"],
+          "properties": {
+            "type_id": { "const": 19 },
+            "line_dia_pos": {
+              "type": "integer",
+              "description": "Position type along a diagram-routed line (line_type: 3)."
+            },
+            "line_dia_seg": {
+              "type": "integer",
+              "description": "Segment index along the diagram-routed line."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelRectangularShape": {
+      "allOf": [
+        { "$ref": "#/$defs/RectPositionedShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "content_tixels", "border_tixels"],
+          "properties": {
+            "type_id": { "const": 20 },
+            "content_tixels": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Required reference to HTModelTixmap (type_id: 18) for custom content tixels."
+            },
+            "border_tixels": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Required reference to HTModelTixmap (type_id: 18) for custom border tixels."
+            },
+            "content_offset": { "$ref": "#/$defs/PointString" },
+            "model_text": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to HTModelText (type_id: 27)."
+            },
+            "rectangular_border": { "$ref": "#/$defs/RectangularBorder" },
+            "border_dash": {
+              "type": "boolean",
+              "description": "QUIRK in MonodrawCore: boolean enabling dashed borders (key name is swapped with border_dash_enabled)."
+            },
+            "border_dash_enabled": {
+              "$ref": "#/$defs/LineDash",
+              "description": "QUIRK in MonodrawCore: LineDash {p, u, o} dictionary (key name is swapped with border_dash)."
+            },
+            "border_tixel_tl": { "$ref": "#/$defs/TixelChar", "description": "Top-left corner character override." },
+            "border_tixel_tr": { "$ref": "#/$defs/TixelChar", "description": "Top-right corner character override." },
+            "border_tixel_bl": { "$ref": "#/$defs/TixelChar", "description": "Bottom-left corner character override." },
+            "border_tixel_br": { "$ref": "#/$defs/TixelChar", "description": "Bottom-right corner character override." },
+            "border_tixel_ts": { "$ref": "#/$defs/TixelChar", "description": "Top side character override." },
+            "border_tixel_bs": { "$ref": "#/$defs/TixelChar", "description": "Bottom side character override." },
+            "border_tixel_ls": { "$ref": "#/$defs/TixelChar", "description": "Left side character override." },
+            "border_tixel_rs": { "$ref": "#/$defs/TixelChar", "description": "Right side character override." }
+          }
+        }
+      ]
+    },
+    "HTModelDiamondShape": {
+      "allOf": [
+        { "$ref": "#/$defs/PrimitiveShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "anchor_point", "anchor_pos", "radius", "content_tixels"],
+          "properties": {
+            "type_id": { "const": 21 },
+            "anchor_point": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to a position object (e.g. type_id: 11 owned by parent's position_refs)."
+            },
+            "anchor_pos": { "$ref": "#/$defs/DiamondPosition" },
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Diamond half-height/radius in rows."
+            },
+            "content_tixels": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Required reference to HTModelTixmap (type_id: 18)."
+            },
+            "bt_tp": { "$ref": "#/$defs/TixelChar", "description": "Top point border tixel override." },
+            "bt_bp": { "$ref": "#/$defs/TixelChar", "description": "Bottom point border tixel override." },
+            "bt_lp": { "$ref": "#/$defs/TixelChar", "description": "Left point border tixel override." },
+            "bt_rp": { "$ref": "#/$defs/TixelChar", "description": "Right point border tixel override." },
+            "btd_ul": { "$ref": "#/$defs/TixelChar", "description": "Upper-left diagonal border tixel override." },
+            "btd_ur": { "$ref": "#/$defs/TixelChar", "description": "Upper-right diagonal border tixel override." },
+            "btd_ll": { "$ref": "#/$defs/TixelChar", "description": "Lower-left diagonal border tixel override." },
+            "btd_lr": { "$ref": "#/$defs/TixelChar", "description": "Lower-right diagonal border tixel override." }
+          }
+        }
+      ]
+    },
+    "HTModelDiamondStandardPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "dpos"],
+          "properties": {
+            "type_id": { "const": 22 },
+            "dpos": { "$ref": "#/$defs/DiamondPosition" }
+          }
+        }
+      ]
+    },
+    "HTModelDiamondContentPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "dcpos_point"],
+          "properties": {
+            "type_id": { "const": 23 },
+            "dcpos_point": { "$ref": "#/$defs/PointString" }
+          }
+        }
+      ]
+    },
+    "HTModelLinePointIndexPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/BasePositionBase" },
+        {
+          "type": "object",
+          "required": ["type_id"],
+          "properties": {
+            "type_id": { "const": 24 },
+            "line_pt_idx": {
+              "type": "integer",
+              "description": "Explicit 0-based point index along the owning line's rendered points. Set to -1 (or NSNotFound 9223372036854775807) to use line_pt_rel instead."
+            },
+            "line_pt_rel": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Relative position 0.0..1.0 along the line; active when line_pt_idx is -1 or NSNotFound."
+            }
+          }
+        }
+      ]
+    },
+    "HTModelImageShape": {
+      "allOf": [
+        { "$ref": "#/$defs/ShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id"],
+          "properties": {
+            "type_id": { "const": 25 },
+            "img_data": {
+              "type": "string",
+              "contentEncoding": "base64",
+              "description": "Base64-encoded image bytes (reference backdrop image)."
+            },
+            "img_bounds": { "$ref": "#/$defs/DiscreteRectString" },
+            "img_opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      ]
+    },
+    "HTModelTableShape": {
+      "allOf": [
+        { "$ref": "#/$defs/RectPositionedShapeBase" },
+        {
+          "type": "object",
+          "description": "Experimental/unfinished table shape in Monodraw 1.7.1 (logs TODO FIXME in CLI when rendered).",
+          "required": ["type_id", "rows", "cols", "cells"],
+          "properties": {
+            "type_id": { "const": 26 },
+            "rows": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 },
+              "description": "Row heights."
+            },
+            "cols": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 },
+              "description": "Column widths."
+            },
+            "cells": {
+              "type": "object",
+              "description": "Map of stringified ((row << 32) | col) unsigned 64-bit key -> HTModelTableCell (type_id: 29) object_id.",
+              "additionalProperties": { "$ref": "#/$defs/ObjectRef" }
+            }
+          }
+        }
+      ]
+    },
+    "HTModelText": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id"],
+          "properties": {
+            "type_id": { "const": 27 },
+            "enabled": { "type": "boolean" },
+            "text": { "type": "string" },
+            "sweep": {
+              "type": "integer",
+              "enum": [0, 1],
+              "description": "Text flow direction: 0=Horizontal, 1=Vertical."
+            },
+            "movement": {
+              "type": "integer",
+              "enum": [0, 1],
+              "description": "Line stacking direction: when sweep=0 -> 0=Down, 1=Up; when sweep=1 -> 0=Right, 1=Left."
+            },
+            "alignment": {
+              "type": "integer",
+              "enum": [0, 1, 2],
+              "description": "Along sweep axis: when sweep=0 -> 0=Left, 1=Center, 2=Right; when sweep=1 -> 0=Top, 1=Center, 2=Bottom."
+            },
+            "position": {
+              "type": "integer",
+              "enum": [0, 1, 2],
+              "description": "Cross-axis placement: when sweep=0 -> 0=Top, 1=Center, 2=Bottom; when sweep=1 -> 0=Left, 1=Center, 2=Right."
+            },
+            "inside_border": { "type": "boolean" },
+            "color": { "$ref": "#/$defs/TixelColor" },
+            "letter_font_id": {
+              "type": "string",
+              "description": "FIGlet banner font identifier from Monodraw.app/Contents/Resources/figlet-fonts*/fonts.mflist (e.g. \"com.helftone.monodraw.figlet-font.standard\"), or \"\" for plain text."
+            },
+            "letter_font_name": {
+              "type": "string",
+              "description": "Human-readable FIGlet font display name (e.g. \"Standard\")."
+            },
+            "inset_top": { "type": "integer" },
+            "inset_bottom": { "type": "integer" },
+            "inset_left": { "type": "integer" },
+            "inset_right": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    "HTModelEllipseShape": {
+      "allOf": [
+        { "$ref": "#/$defs/RectPositionedShapeBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "model_text_ref"],
+          "properties": {
+            "type_id": { "const": 28 },
+            "model_text_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to HTModelText (type_id: 27)."
+            },
+            "text_container_control": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Controls aspect ratio of the inscribed text box inside the ellipse (0.0..1.0, typically 0.5)."
+            },
+            "border_tixel": { "$ref": "#/$defs/TixelChar" }
+          }
+        }
+      ]
+    },
+    "HTModelTableCell": {
+      "allOf": [
+        { "$ref": "#/$defs/PersistentObjectBase" },
+        {
+          "type": "object",
+          "required": ["type_id", "cell_index", "text_ref"],
+          "properties": {
+            "type_id": { "const": 29 },
+            "cell_index": {
+              "type": "string",
+              "pattern": "^\\d+$",
+              "description": "Stringified unsigned 64-bit integer ((row << 32) | col)."
+            },
+            "text_ref": {
+              "$ref": "#/$defs/ObjectRef",
+              "description": "Reference to HTModelText (type_id: 27)."
+            }
+          }
+        }
+      ]
+    },
+    "MonoJsonObject": {
+      "oneOf": [
+        { "$ref": "#/$defs/HTModelDocument" },
+        { "$ref": "#/$defs/HTModelCanvasShape" },
+        { "$ref": "#/$defs/HTModelGroupShape" },
+        { "$ref": "#/$defs/HTModelLineShape" },
+        { "$ref": "#/$defs/HTModelTriangleShape" },
+        { "$ref": "#/$defs/HTModelLineSegment" },
+        { "$ref": "#/$defs/HTModelLineSegmentEnd" },
+        { "$ref": "#/$defs/HTModelStaticPosition" },
+        { "$ref": "#/$defs/HTModelRectPosition" },
+        { "$ref": "#/$defs/HTPasteboardShapeList" },
+        { "$ref": "#/$defs/HTModelLineSegmentPosition" },
+        { "$ref": "#/$defs/HTModelRectangularContentPosition" },
+        { "$ref": "#/$defs/HTModelTixmap" },
+        { "$ref": "#/$defs/HTModelLineDiagramPosition" },
+        { "$ref": "#/$defs/HTModelRectangularShape" },
+        { "$ref": "#/$defs/HTModelDiamondShape" },
+        { "$ref": "#/$defs/HTModelDiamondStandardPosition" },
+        { "$ref": "#/$defs/HTModelDiamondContentPosition" },
+        { "$ref": "#/$defs/HTModelLinePointIndexPosition" },
+        { "$ref": "#/$defs/HTModelImageShape" },
+        { "$ref": "#/$defs/HTModelTableShape" },
+        { "$ref": "#/$defs/HTModelText" },
+        { "$ref": "#/$defs/HTModelEllipseShape" },
+        { "$ref": "#/$defs/HTModelTableCell" }
+      ]
+    }
+  }
+}
